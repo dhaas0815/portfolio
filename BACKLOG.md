@@ -722,6 +722,187 @@
 
 ---
 
+## Teil 3: Erweiterungen – Glossar, Priorisierung, Personen/Rollen, Bereiche, Budgets, Kapazitäten, Projektanfrage
+
+### Neue Epics (28–34)
+
+---
+
+## Epic 28: Glossar
+
+### US-28.1: Zentrale Begriffsdefinitionen
+**Als** Team-Mitglied **möchte ich** ein zentrales Glossar pflegen und durchsuchen können, **damit** Fachbegriffe einheitlich verstanden werden.
+
+**Definition of Done:**
+- `data/glossary.json`: `{ id, term, definition, category, relatedTerms[] }`
+- Ansicht `#/glossary` mit alphabetischer Liste, Suche und Kategoriefilter
+- Verknüpfung: Begriffe, die in Projektbeschreibungen/Wiki vorkommen, sind auf das Glossar verlinkt
+- CRUD für Begriffe (mit Auth)
+
+**Akzeptanzkriterien:**
+- [ ] Begriff anlegen/bearbeiten/löschen unter `#/glossary`
+- [ ] Suche filtert live nach Begriff und Definition
+- [ ] Kategorie-Filter funktioniert
+
+**Tests:**
+- Manuell: Begriff anlegen, suchen, filtern
+
+---
+
+## Epic 29: Priorisierung – Nutzwertanalyse & Paarweiser Vergleich
+
+### US-29.1: Nutzwertanalyse (NWA) pro Antrag
+**Als** Beurteiler **möchte ich** Anträge per Nutzwertanalyse bewerten, **damit** die Priorisierung mathematisch nachvollziehbar ist.
+
+**Definition of Done:**
+- Erweiterung des bestehenden Scorings (Epic 23): gewichtete Kriterien mit Nutzwertfunktion (linear oder gestuft), Nutzwert = Σ (Gewicht × Teilnutzen) in Punkten (z. B. 0–100)
+- Nutzwertkurven konfigurierbar in `data/criteria.json` (linear / degressiv / progressiv)
+- Rangliste aller Anträge nach Nutzwert unter `#/requests`
+
+**Akzeptanzkriterien:**
+- [ ] Nutzwert wird korrekt berechnet und angezeigt (manuell nachrechenbar)
+- [ ] Rangliste sortiert absteigend nach Nutzwert
+- [ ] Sensitivität: Änderung einer Gewichtung aktualisiert Rangfolge sofort
+
+**Tests:**
+- Manuell: 3 Anträge mit bekannten Werten gegenrechnen
+
+### US-29.2: Paarweiser Vergleich (Pairwise Comparison)
+**Als** Gremium **möchte ich** Projekte paarweise vergleichen, **damit** die Priorisierung auch ohne absolute Skalen konsistent ist.
+
+**Definition of Done:**
+- Vergleichs-UI: zwei Projekte nebeneinander, Bevorzugung A > B oder gleich
+- Konsistenzprüfung: bei zyklischen Präferenzen (A>B, B>C, C>A) Warnung
+- Rangfolge wird aus den Paarvergleichen aggregiert (z. B. Anzahl Siege)
+- Ergebnis wird als `pairwiseRank` im Projekt gespeichert
+
+**Akzeptanzkriterien:**
+- [ ] Paarvergleich A>B speichern → Sieg für A gezählt
+- [ ] Zyklus A>B>C>A wird erkannt und gemeldet
+- [ ] Aggregierte Rangfolge wird angezeigt
+
+**Tests:**
+- Manuell: 3 Projekte paarweise vergleichen, Rangfolge und Zyklus-Warnung prüfen
+
+---
+
+## Epic 30: Personen, Rollen & Projektleiter
+
+### US-30.1: Personen-Stammdaten
+**Als** PMO **möchte ich** alle beteiligten Personen zentral verwalten, **damit** Zuordnungen und Verantwortlichkeiten klar sind.
+
+**Definition of Done:**
+- `data/persons.json`: `{ id, name, email, role, department, weeklyHours, availabilityPct }`
+- CRUD-Ansicht `#/persons`
+- Verknüpfung im Projekt: `team` bleibt, neu `assignments`: `[{ personId, role, allocationPct }]` und explizit `projectLeadId`
+
+**Akzeptanzkriterien:**
+- [ ] Person anlegen mit Kapazität (Wochenstunden, Verfügbarkeit %)
+- [ ] Projektleiter explizit zuweisbar (`projectLeadId`)
+- [ ] Detailansicht zeigt Projektleiter hervorgehoben
+
+**Tests:**
+- Manuell: Person anlegen, Projekt zuweisen, Projektleiter setzen
+
+### US-30.2: Rollenmodell
+**Als** Administrator **möchte ich** Rollen definieren (Projektleiter, Entwickler, Tester, Sponsor…), **damit** Berechtigungen und Anzeigen rollenspezifisch funktionieren.
+
+**Definition of Done:**
+- Rollen als eigenes Feld an Person und Assignment
+- Filter: Projekte nach Rolle/Person
+- Projektleiter-Übersicht: alle Projekte eines Projektleiters unter `#/persons/:id`
+
+**Akzeptanzkriterien:**
+- [ ] Person mit Rolle „Projektleiter" hat Übersicht seiner Projekte
+- [ ] Filter nach Person zeigt alle Zuordnungen
+
+**Tests:**
+- Manuell: Projektleiter-Detail aufrufen
+
+---
+
+## Epic 31: Betroffene Bereiche
+
+### US-31.1: Bereichszuordnung von Projekten
+**Als** Bereichsleiter **möchte ich** sehen, welche Projekte meinen Bereich betreffen, **damit** ich frühzeitig involviert bin.
+
+**Definition of Done:**
+- `affectedAreas`-Array am Projekt (Freitext oder `data/departments.json`)
+- Bereichs-Übersicht `#/departments` mit allen betroffenen Projekten pro Bereich
+- Filter in Projektliste nach Bereich
+
+**Akzeptanzkriterien:**
+- [ ] Projekt mehreren Bereichen zuordnen
+- [ ] Bereichsseite listet alle betroffenen Projekte
+- [ ] Filter nach Bereich in Projektliste funktioniert
+
+**Tests:**
+- Manuell: Bereich anlegen, Projekte zuordnen, Übersicht prüfen
+
+---
+
+## Epic 32: Budget-Management
+
+### US-32.1: Erweiterte Budget-Planung
+**Als** Portfolio-Manager **möchte ich** Budgets strukturiert planen und überwachen, **damit** die finanzielle Steuerung über Projekt-, Programm- und Jahresebene konsistent ist.
+
+**Definition of Done:**
+- Erweiterung Projekt-Budget: `budgets`: `[{ year, planned, actual, forecast }]` (statt nur Einmal-Budget)
+- Programm- und Jahresbudget in `programs.json`/`goals.json`
+- Budget-Übersicht `#/budgets`: Ist/Soll/Forecast pro Projekt, Programm, Jahr; Ampel bei Abweichung > 10 %
+- Budget-Warnung im Cockpit bei Überschreitung
+
+**Akzeptanzkriterien:**
+- [ ] Mehr-year-Budget pro Projekt pflegbar
+- [ ] Abweichung > 10 % wird rot markiert
+- [ ] Aggregation auf Programm- und Jahresebene korrekt
+
+**Tests:**
+- Manuell: Budget 100k, Ist 115k → rote Ampel; Aggregation gegenrechnen
+
+---
+
+## Epic 33: Kapazitätsplanung
+
+### US-33.1: Kapazität vs. Auslastung
+**Als** Ressourcenmanager **möchte ich** die Kapazität pro Person mit der Auslastung vergleichen, **damit** Engpässe früh erkannt werden.
+
+**Definition of Done:**
+- Erweiterung Person: `weeklyHours`, `availabilityPct` → effektive Kapazität
+- Projekt-Zuordnung mit `allocationPct` → Bedarf pro Person
+- Ansicht `#/capacity`: Heatmap/Monat oder Tabelle Person × Auslastung %, Engpass ab > 100 %, Warnung ab > 90 %
+- Prognose: kommende Projekte (planning) erhöhen prognostizierte Auslastung
+
+**Akzeptanzkriterien:**
+- [ ] Auslastung % = Σ allocationPct der aktiven Projekte (gewichtet mit Verfügbarkeit)
+- [ ] > 100 % = rot (überbucht), > 90 % = gelb
+- [ ] Geplante Projekte werden als Prognose ausgewiesen
+
+**Tests:**
+- Manuell: Person mit 40 h, zwei Projekte je 60 % → 120 % → rot
+
+---
+
+## Epic 34: Projektanfrage (Request-Intake)
+
+### US-34.1: Öffentliches Anfrage-Formular
+**Als** Antragsteller (auch ohne GitHub-Login) **möchte ich** eine Projektanfrage einreichen, **damit** niederschwellig Ideen erfasst werden können.
+
+**Definition of Done:**
+- Öffentliche Seite `#/anfrage` (ohne Auth erreichbar): Formular mit Titel, Beschreibung, Nutzen, gewünschtem Zeitraum, Ansprechpartner, betroffener Bereich
+- Absenden erzeugt Projekt mit Status `submitted` und `source: 'anfrage'` (wenn Schreibrecht vorhanden) oder als JSON-Download / E-Mail-Text zum Weiterleiten
+- Benachrichtigung im Activity Feed
+
+**Akzeptanzkriterien:**
+- [ ] Formular ohne Login erreichbar und absendbar
+- [ ] Mit Auth: Antrag landet direkt in `#/requests`
+- [ ] Ohne Auth: strukturierter Text/JSON zum Kopieren
+
+**Tests:**
+- Manuell: Anfrage ohne Login absenden, mit Login absenden
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
 - Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)

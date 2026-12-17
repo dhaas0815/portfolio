@@ -495,6 +495,233 @@
 
 ---
 
+## Teil 2: Projektportfolio-Management (PPM) – Lückenanalyse & Erweiterung
+
+### Evaluate: Abdeckung der sechs PPM-Bereiche durch den aktuellen Stand (Epics 1–21)
+
+| PPM-Bereich | Gedeckt durch | Lücke |
+|---|---|---|
+| 1. Definition von Projekten/Programmen zur Umsetzung von Organisationszielen | – (nur Projektliste) | Keine Organisationsziele, keine Programm-Ebene, kein Strategy-Alignment |
+| 2. Beurteilung von beantragten Projekten | – (Status „Idee") | Kein Antragsformular, kein Business Case, kein Scoring/Priorisierung |
+| 3. Bewilligung, Zurückstellung, Ablehnung von Anträgen | – (Status-Feld) | Kein Entscheidungs-Workflow, keine Gremien, keine Entscheidungshistorie |
+| 4. Laufende Überwachung aus Auftraggeber-Sicht | Epic 4 (Dashboard), Epic 12 (Timeline) | Kein RAG-Cockpit, keine Meilensteine, kein Budget-Ist, keine Eskalation |
+| 5. Übergreifendes Projekt- & Qualitätsmanagement | Epic 10 (Schema), Epic 9 (Audit) | Keine Meilensteine, keine Risiken, keine QM-Metriken, kein Ressourcenmanagement, keine Templates |
+| 6. Projektübergreifendes Informations- & Wissensmanagement | Epic 17 (Notizen pro Projekt) | Kein zentrales Wiki, keine Lessons Learned, keine Best Practices, keine globale Suche |
+
+### Neue Epics (22–27)
+
+---
+
+## Epic 22: Strategische Ziele & Programm-Management
+
+### US-22.1: Organisationsziele verwalten
+**Als** Portfolio-Manager **möchte ich** übergeordnete Organisationsziele (z. B. OKRs) erfassen, **damit** Projekte und Programme daran ausgerichtet werden können.
+
+**Definition of Done:**
+- `data/goals.json` mit Zielen: `{ id, title, description, timeframe, owner, status }`
+- CRUD-Ansicht unter `#/goals`
+- Verknüpfung: Projekte/Programme referenzieren Ziel-IDs (`goalIds`)
+
+**Akzeptanzkriterien:**
+- [ ] Ziel anlegen/bearbeiten/löschen unter `#/goals`
+- [ ] Projekt kann einem oder mehreren Zielen zugeordnet werden
+- [ ] Dashboard zeigt Abdeckung: Anteil Projekte pro Ziel
+
+**Tests:**
+- Manuell: Ziel anlegen, Projekt verknüpfen, Dashboard-Abdeckung prüfen
+
+### US-22.2: Programm-Ebene über Projekten
+**Als** Portfolio-Manager **möchte ich** mehrere Projekte zu Programmen gruppieren, **damit** ich strategische Initiativen als Ganzes steuern kann.
+
+**Definition of Done:**
+- `program`-Feld oder separate `data/programs.json` mit `{ id, title, goalIds, projectIds, status, budget }`
+- Programm-Detailansicht mit aggregierten Kennzahlen (Status-Mix, Gesamtbudget, Timeline-Spanne)
+- Dashboard-Kachel „Programme"
+
+**Akzeptanzkriterien:**
+- [ ] Programm anlegen und Projekte zuordnen
+- [ ] Programm-Detail zeigt aggregierte Werte aller enthaltenen Projekte
+- [ ] Strategy-Alignment-Score: Anteil der Programm-Budgets pro Organisationsziel
+
+**Tests:**
+- Manuell: Programm mit 3 Projekten anlegen, Aggregation gegenrechnen
+
+---
+
+## Epic 23: Projektantrag & Business Case (Beurteilung)
+
+### US-23.1: Erweiterter Antrags-Workflow
+**Als** Antragsteller **möchte ich** einen Projektantrag mit Business Case stellen, **damit** das Projekt fundiert beurteilt werden kann.
+
+**Definition of Done:**
+- Antragsformular (erweitert um): erwarteter Nutzen (qualitativ/quantitativ), geschätzte Kosten, Laufzeit, Risiken, Alternativen, Ziel-Bezug
+- Neuer Status `submitted` („beantragt") vor der Beurteilung
+- Anträge landen in einer Antrags-Inbox (`#/requests`)
+
+**Akzeptanzkriterien:**
+- [ ] Antrag mit Business-Case-Feldern absenden → Status `submitted`, erscheint in Antrags-Inbox
+- [ ] Pflichtfelder: Titel, Nutzen, Ziel-Bezug, geschätzte Kosten
+
+**Tests:**
+- Manuell: Antrag absenden, Inbox prüfen; Pflichtfeld-Validierung testen
+
+### US-23.2: Gewichtetes Scoring-Modell
+**Als** Beurteiler **möchte ich** Anträge anhand gewichteter Kriterien bewerten, **damit** die Priorisierung nachvollziehbar ist.
+
+**Definition of Done:**
+- Kriterienkatalog in `config.json` oder `data/criteria.json`: z. B. Strategischer Nutzen (40 %), ROI (30 %), Risiko (20 %), Ressourcen (10 %)
+- Scoring-UI in der Antrags-Detailansicht: Bewertung 1–5 pro Kriterium, gewichteter Gesamtscore automatisch berechnet
+- Sortierung der Antrags-Inbox nach Score
+
+**Akzeptanzkriterien:**
+- [ ] Score wird korrekt gewichtet berechnet (manuell nachrechenbar)
+- [ ] Inbox sortierbar nach Score, Nutzen, Datum
+- [ ] Gewichtungen änderbar ohne Code-Änderung
+
+**Tests:**
+- Manuell: Beispiel-Scoring mit bekannten Gewichten gegenrechnen
+
+---
+
+## Epic 24: Bewilligungs-Workflow (Entscheidungen)
+
+### US-24.1: Entscheidungs-Workflow mit Gremium
+**Als** Mitglied des Bewilligungsgremiums **möchte ich** Anträge bewilligen, zurückstellen oder ablehnen, **damit** der Prozess dokumentiert und transparent ist.
+
+**Definition of Done:**
+- Aktionen in der Antrags-Detailansicht: „Bewilligen", „Zurückstellen", „Ablehnen" (mit Pflicht-Begründung)
+- Neuer Status: `approved`, `deferred`, `rejected` (+ Zeitstempel, Gremium, Begründung)
+- Entscheidungshistorie pro Projekt in der Detailansicht und im Activity Feed
+- Zurückgestellte Anträge erscheinen in eigener Inbox-Reiter mit Wiedervorlage-Datum
+
+**Akzeptanzkriterien:**
+- [ ] Bewilligen → Status `approved`, Projekt erscheint in Projektliste als `planning`
+- [ ] Zurückstellen mit Datum → Reiter „Zurückgestellt"
+- [ ] Ablehnen mit Begründung → Status `rejected`, Historie sichtbar
+- [ ] Jede Entscheidung erzeugt Activity-Eintrag
+
+**Tests:**
+- Manuell: Antrag durch alle drei Entscheidungen spielen; Historie und Feed prüfen
+
+---
+
+## Epic 25: Auftraggeber-Cockpit (laufende Überwachung)
+
+### US-25.1: RAG-Ampel & Meilensteine pro Projekt
+**Als** Auftraggeber **möchte ich** meine Projekte per Ampel (Rot/Gelb/Grün) und Meilenstein-Fortschritt überwachen, **damit** ich früh eingreifen kann.
+
+**Definition of Done:**
+- Felder im Projekt: `rag` (red/amber/green), `milestones`: `[{ title, dueDate, done }]`, `budget` & `costActual`
+- Cockpit-Ansicht `#/sponsor` (gefiltert auf eigene Projekte als Sponsor)
+- Ampel-Übersicht auf dem Dashboard
+
+**Akzeptanzkriterien:**
+- [ ] RAG-Status wird in Liste, Detail und Cockpit konsistent angezeigt
+- [ ] Meilenstein-Fortschritt als Fortschrittsbalken
+- [ ] Budget vs. Ist als Kennzahl mit Abweichungsanzeige
+
+**Tests:**
+- Manuell: Meilensteine abhaken, Fortschritt prüfen; Budget-Abweichung gegenrechnen
+
+### US-25.2: Eskalationen & Statusbericht
+**Als** Auftraggeber **möchte ich** Eskalationen erfassen und regelmäßige Statusberichte dokumentieren, **damit** Probleme nachvollziehbar eskaliert werden.
+
+**Definition of Done:**
+- `escalations`-Array: `{ title, level (1-3), status (open/resolved), createdAt, resolvedAt }`
+- Statusbericht-Notizen mit Typ „Statusbericht" (Unterscheidung zu normalen Notizen)
+- Cockpit zeigt offene Eskalationen hervorgehoben
+
+**Akzeptanzkriterien:**
+- [ ] Eskalation anlegen/lösen; Level wird visuell kodiert
+- [ ] Offene Eskalationen erscheinen oben im Cockpit
+
+**Tests:**
+- Manuell: Eskalation Level 3 anlegen, Cockpit-Anzeige prüfen
+
+---
+
+## Epic 26: Übergreifendes Projekt- & Qualitätsmanagement
+
+### US-26.1: Meilenstein- & Risikoregister projektübergreifend
+**Als** PMO **möchte ich** alle Meilensteine und Risiken über alle Projekte zentral sehen, **damit** ich steuernd eingreifen kann.
+
+**Definition of Done:**
+- Zentrale Ansichten: `#/milestones` (alle Meilensteine, filterbar nach Projekt/Datum), `#/risks` (Risikoregister mit Eintrittswahrscheinlichkeit × Auswirkung = Score)
+- Risikofelder im Projekt: `risks`: `[{ title, probability (1-5), impact (1-5), mitigation, owner }]`
+
+**Akzeptanzkriterien:**
+- [ ] Risikoscore = probability × impact wird berechnet und farblich kodiert
+- [ ] Überfällige Meilensteine werden hervorgehoben
+
+**Tests:**
+- Manuell: Risiko 4×5=20 anlegen, Score/Farbe prüfen
+
+### US-26.2: Ressourcen- & Qualitätsmanagement
+**Als** PMO **möchte ich** Team-Auslastung und Qualitätsmetriken projektübergreifend bewerten, **damit** Überlastung und Qualitätsprobleme früh sichtbar sind.
+
+**Definition of Done:**
+- Ressource-View: Auslastung pro Team-Mitglied (Anzahl aktiver Projekte, optional mit Anteil %)
+- Qualitätsfelder pro Projekt: `quality`: `{ testCoverage, openDefects, reviewScore }`
+- QM-Dashboard mit Aggregation über alle Projekte
+
+**Akzeptanzkriterien:**
+- [ ] Team-Mitglied mit 5 aktiven Projekten wird als „hoch ausgelastet" markiert
+- [ ] QM-Dashboard zeigt Ø Testabdeckung und offene Defekte gesamt
+
+**Tests:**
+- Manuell: Auslastung gegen Projektliste gegenprüfen
+
+### US-26.3: Projekt-Templates & Standards
+**Als** PMO **möchte ich** Standard-Templates für Projekttypen pflegen, **damit** neue Projekte konsistent aufgesetzt werden.
+
+**Definition of Done:**
+- `data/templates.json`: pro Typ (software, research, …) vorbefüllte Felder (Meilenstein-Set, Standard-Risiken, Tech-Stack-Vorschläge)
+- „Aus Template erstellen" im Antrags-/Projektformular
+
+**Akzeptanzkriterien:**
+- [ ] Neues Projekt aus Template übernimmt vorbefüllte Meilensteine/Risiken
+- [ ] Template änderbar ohne Code-Änderung
+
+**Tests:**
+- Manuell: Template software anwenden, Felder prüfen
+
+---
+
+## Epic 27: Projektübergreifendes Wissensmanagement
+
+### US-27.1: Zentrales Wissens-Wiki
+**Als** Team-Mitglied **möchte ich** projektübergreifend Artikel (Best Practices, Lessons Learned, How-Tos) pflegen und durchsuchen, **damit** Wissen nicht in einzelnen Projekten versickert.
+
+**Definition of Done:**
+- `data/knowledge.json`: `{ id, title, body (Markdown), category, tags, projectId (optional, Quelle), author, createdAt, updatedAt }`
+- Ansichten: `#/knowledge` (Liste mit Suche/Filter nach Kategorie/Tag), `#/knowledge/:id` (Artikel)
+- Verknüpfung: Artikel können aus Projekt-Notizen heraus erstellt werden („Als Wiki-Artikel veröffentlichen")
+
+**Akzeptanzkriterien:**
+- [ ] Artikel anlegen/bearbeiten mit Kategorie (Best Practice / Lesson Learned / How-To)
+- [ ] Volltextsuche über Titel + Body + Tags
+- [ ] Verknüpfung zum Ursprungsprojekt optional
+
+**Tests:**
+- Manuell: Artikel anlegen, suchen, verknüpfen
+
+### US-27.2: Lessons Learned & projektübergreifende Suche
+**Als** Portfolio-Manager **möchte ich** Lessons Learned markieren und über Projekte hinweg nach Wissen suchen können, **damit** Erkenntnisse wiederverwendet werden.
+
+**Definition of Done:**
+- Kategorie „Lesson Learned" mit Pflichtfeld „Ursprüngliches Projekt"
+- Globale Suche (in Knowledge + Projekten + Notizen) unter `#/search?q=…`
+- Dashboard-Kachel „Wissensbasis" mit Anzahl Artikel und neuesten Einträgen
+
+**Akzeptanzkriterien:**
+- [ ] Globale Suche findet Treffer in Projekten, Notizen und Wiki
+- [ ] Dashboard zeigt neueste 3 Wiki-Artikel
+
+**Tests:**
+- Manuell: Suchbegriff eingeben, der in Notiz und Wiki vorkommt → beide Treffer
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
 - Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)

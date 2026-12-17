@@ -1,6 +1,6 @@
 # ADR-001: Dünnes Backend + SQLite als Option B (nach Frontend-Modularisierung)
 
-- **Status:** Vorschlag zur Diskussion (noch nicht umgesetzt)
+- **Status:** Vorschlag – Entscheidungen in Abschnitt 13 getroffen (YunoHost + PostgreSQL), Umsetzung offen
 - **Datum:** 2026-12-17
 - **Kontext:** Projektportfolio-Tool, aktuell statisches HTML5-Frontend (ES-Module) mit JSON-in-Git-Persistenz über die GitHub Contents API
 
@@ -52,11 +52,25 @@ Stärken, die wir **beibehalten** wollen: Zero-Ops-Hosting, Git als Audit-Trail/
 
 | Option | Beschreibung | Vorteile | Nachteile |
 |---|---|---|---|
-| **A1 (empfohlen): Cloudflare Worker + D1** | Worker als API, D1 als serverless SQLite | kein Serverbetrieb, Free Tier großzügig, globale Edge-Nähe, SQLite nativ, wrangler CLI + CI-Deploy | D1 noch relativ jung; Cold Starts vernachlässigbar |
-| **A2: Node.js + Express + better-sqlite3 auf kleinem VPS/Docker** | klassisch, volle Kontrolle | reifes Ökosystem, günstig (5 €/Monat), lokale Dev einfach | ein Server zu betreiben (Updates, Backups) |
-| **A3: BaaS (Supabase)** | Postgres + Auth + Realtime out of the box | am wenigsten Eigenbau, Realtime inkl. | Vendor Lock-in, Daten nicht in Git, Kosten ab Skalierung |
+| **A1: YunoHost auf eigenem Home Server (entschieden)** | Eigenes YunoHost-App-Package (Node.js + PostgreSQL-Ressourcen), installiert via `yunohost app install <git-url>` | kein Vendor-Lock-in, volle Datensouveränität, PostgreSQL statt SQLite, YunoHost übernimmt TLS/Zertifikate, Reverse Proxy (nginx), Backups, Systemd-Service, Firewall | eigener Server zu betreiben (Updates, Backups – YunoHost automatisiert vieles) |
+| ~~Cloudflare Worker + D1~~ | serverless | – | **verworfen: Vendor-Lock-in** |
+| ~~VPS/Docker klassisch~~ | manuelles Hosting | – | mehr Betriebsaufwand als YunoHost |
+| ~~BaaS (Supabase)~~ | Postgres + Auth out of the box | – | Vendor-Lock-in, Daten nicht in Git |
 
-**Empfehlung: A1 (Cloudflare Worker + D1)**, Fallback A2 falls D1-Features fehlen. A3 nur wenn Real-Time-Kollaboration kritisch wird.
+**Entscheidung: A1 – YunoHost auf eigenem Home Server.**
+
+YunoHost-Details (recherchiert gegen Doku/Katalog):
+- Der offizielle Katalog (apps.yunohost.org, Repo `YunoHost/apps`) enthält fertige Apps; **unsere App ist keins davon** – stattdessen packen wir sie als eigenes YunoHost-Package (`manifest.toml` + `scripts/`) in einem Git-Repo und installieren es mit `yunohost app install https://github.com/dhaas0815/portfolio-packaging.git` (funktioniert mit beliebiger Git-URL, nicht nur Katalog).
+- Packaging v2/v2.1 stellt Ressourcen bereit: **`nodejs`** (Node-Version via `n`, PATH für systemd-Service) und **`database` mit `postgresql`** (`ynh_psql_create_db`, `ynh_psql_db_shell`; DB-Name/Passwort als App-Settings).
+- YunoHost verwaltet **nginx-Reverse-Proxy** (Domain/Path `__PATH__`), **Let's-Encrypt-Zertifikate**, **systemd-Service** (Start/Stop/Logs), **Firewall** und **Backups** (borg) automatisch.
+- **PostgreSQL statt SQLite:** YunoHost bringt PostgreSQL als Systemdienst mit; pro App legt der Packager eine eigene DB + SQL-User an. Unser SQL-Schema (Abschnitt 4) wird auf PostgreSQL angepasst (SERIAL/IDENTITY statt AUTOINCREMENT, `jsonb` statt JSON-Text, `tsvector`/FTS über `to_tsvector` statt SQLite-FTS5, Transaktionen identisch). Der Code bleibt datenbankseitig über ein dünnes DB-Abstraktionsmodul austauschbar (SQLite für lokale Dev-Tests, PostgreSQL in Produktion).
+- Das statische Frontend kann entweder als Teil derselben YunoHost-App (unter `__PATH__/` ausgeliefert) oder separat auf GitHub Pages liegen; YunoHost-Admin-UI zeigt die App dann unter der Domain an.
+
+### 3.2 Warum PostgreSQL auf YunoHost?
+
+- YunoHost verwaltet PostgreSQL zentral (Version, backups, Auth) – jede App bekommt isolierte DB + Credentials.
+- PostgreSQL ist leistungsfähiger als SQLite bei parallelen Schreibzugriffen (MVCC) – passt zum Multi-User-Szenario.
+- JSON bleibt als **Exportformat** erhalten (Abschnitt 9), die Quelle der Wahrheit ist die DB.
 
 ---
 
@@ -189,10 +203,10 @@ Rollback jederzeit möglich: JSON-Export bleibt funktionsfähig, Frontend kann p
 
 ---
 
-## 13. Offene Entscheidungen (zur Diskussion)
+## 13. Entscheidungen (Protokoll der Diskussion)
 
-1. Hosting: **Cloudflare Worker + D1 (A1)** oder klassischer **VPS (A2)**?
-2. Git-Write-Through: **an** (Audit/Review bleibt) oder **aus** (einfacher)?
-3. Real-Time: Polling (30 s) reicht, oder SSE sofort?
-4. Rollen: reichen **viewer/editor/admin**, oder projektbezogene ACLs schon jetzt?
-5. Soll das JSON-in-Git als alleinige Quelle komplett abgelöst werden, oder als Export weiterlaufen?
+1. **Hosting → YunoHost auf eigenem Home Server, PostgreSQL statt SQLite.** Kein Vendor-Lock-in (Cloudflare/Supabase verworfen). Eigene App-Packaging via Git-URL, DB-Ressource PostgreSQL. Siehe Abschnitt 3.1.
+2. **Git-Write-Through → ERKLÄRUNG:** „Write-Through" bedeutet: nachdem eine Änderung transaktional in der Datenbank committed wurde, wird zusätzlich ein JSON-Snapshot ins Git-Repo committet. **Wozu:** Git bleibt damit Audit-Trail und Review-Instanz (Diffs, PRs, Historie) – die DB ist Quelle der Wahrheit, Git ist das Protokoll. **Entscheidung: optional an, default aus** – simplerer Betrieb; JSON-Export jederzeit manuell möglich.
+3. **Real-Time → ERKLÄRUNG:** Polling = Frontend fragt alle 30 s `GET /api/sync?since=<ts>` („was hat sich geändert?“) und rendert neu. SSE (Server-Sent Events) = Server pusht Änderungen sofort an alle offenen Verbindungen. **Entscheidung: Polling (30 s) für v1**, SSE als Ausbaustufe – Polling ist einfacher und reicht für ein PM-Tool.
+4. **Rollen → viewer/editor/admin für v1.** Projektbezogenes Rollen- und Rechtekonzept (ACL pro Projekt, Vererbung über Bereich/Programm) als zukünftiges Feature ins Backlog aufgenommen (**Epic 38**).
+5. **JSON-in-Git → ERKLÄRUNG:** Bisher waren die JSON-Dateien im Git-Repo die alleinige Quelle der Wahrheit. Künftig ist die **PostgreSQL-Datenbank die Quelle der Wahrheit**; JSON-in-Git wird zum **reinen Export/Backup** degradiert (manuell oder optional per Write-Through). Der JSON-Import bleibt als Migrationspfad (Phase 2). Damit löst sich auch das bisherige Konfliktproblem: zwei gleichzeitige Edits landen nie mehr im selben Git-File.

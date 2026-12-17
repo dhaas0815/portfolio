@@ -986,6 +986,43 @@
 
 ---
 
+## Teil 5: Zukünftige Features
+
+## Epic 38: Projektbezogenes Rollen- und Rechtekonzept (ACL)
+
+### US-38.1: Projekt-spezifische Berechtigungen
+**Als** Administrator **möchte ich** pro Projekt festlegen, wer es sehen/bearbeiten darf, **damit** sensible Projekte (z. B. Kundenprojekte) nur für berechtigte Personen sichtbar sind.
+
+**Definition of Done:**
+- Rechte-Matrix: global (viewer/editor/admin) + pro Projekt optional ACL: `projectAcls`: `[{ projectId, userId/personId, permission: read|write|admin }]`
+- API prüft ACL serverseitig bei jedem Projekt-Endpunkt; Listen filtern unsichtbare Projekte
+- UI: ACL-Editor in der Projekt-Detailansicht (nur Projekt-Admin/global admin)
+- Vererbung: Bereichsleiter sieht alle Projekte seines Bereichs (read), Projektleiter read/write am eigenen Projekt
+
+**Akzeptanzkriterien:**
+- [ ] Nutzer ohne ACL sieht Projekt nicht in Liste, Detail, Suche, Dashboard-Zahlen
+- [ ] Projekt-Admin kann weitere Personen freigeben
+- [ ] Globale Admins behalten immer Vollzugriff
+
+**Tests:**
+- Manuell: Projekt mit ACL anlegen, zweiter Nutzer testet Zugriff (403/unsichtbar)
+
+### US-38.2: Rollen erben über Bereich/Programm
+**Als** PMO **möchte ich** Rollen über Bereichs- und Programmzugehörigkeit vererben lassen, **damit** ich nicht jedes Projekt einzeln freigeben muss.
+
+**Definition of Done:**
+- Berechtigungsauflösung: global → Bereich (Department-Mitglied) → Programm (Programm-Mitglied) → Projekt-ACL; spezifischste Regel gewinnt
+- Debug-Ansicht „Warum sehe ich Projekt X?“ (`GET /api/projects/:id/permissions/debug`)
+
+**Akzeptanzkriterien:**
+- [ ] Bereichsmitglied sieht alle Projekte des Bereichs automatisch
+- [ ] Projekt-ACL überschreibt Bereichsrecht
+
+**Tests:**
+- Manuell: Debug-Endpunkt für verschiedene Nutzer/Projekte aufrufen
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
 - Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)

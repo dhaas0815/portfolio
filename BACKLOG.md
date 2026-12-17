@@ -903,6 +903,89 @@
 
 ---
 
+## Teil 4: Risikomatrix, Statusampel, Ist-Stand & Zielstellung
+
+### Neue Epics (35–37)
+
+---
+
+## Epic 35: Risikobewertungsmatrix je Projekt & übergreifend
+
+### US-35.1: 5×5-Risikomatrix pro Projekt
+**Als** Projektleiter **möchte ich** Risiken in einer 5×5-Matrix (Eintrittswahrscheinlichkeit × Auswirkung) platzieren, **damit** das Risikoprofil meines Projekts auf einen Blick erkennbar ist.
+
+**Definition of Done:**
+- Matrix-Ansicht in der Projekt-Detailansicht (`#/projects/:id` → Reiter „Risikomatrix")
+- 5×5-Raster, Zellen farbcodiert (grün < 8, gelb 8–14, rot ≥ 15) nach Score = P × I
+- Risiken per Klik auf Zelle anlegen oder bestehende per Drag & Drop zwischen Zellen verschieben
+- Zelle zeigt Anzahl und Titel der Risiken
+
+**Akzeptanzkriterien:**
+- [ ] Risiko in Zelle (P=4, I=5) erscheint rot mit Score 20
+- [ ] Verschieben ändert P/I und damit die Zelle
+- [ ] Klick auf Zelle listet enthaltene Risiken mit Lösch-Option
+
+**Tests:**
+- Manuell: Risiko anlegen, in Matrix platzieren, verschieben, Score/Farbe prüfen
+
+### US-35.2: Übergreifende Risikoauswertung
+**Als** PMO **möchte ich** alle Risiken aller Projekte aggregiert in einer Gesamtmatrix sehen, **damit** ich portfolioweite Risikoschwerpunkte erkenne.
+
+**Definition of Done:**
+- `#/risks` um Gesamtmatrix erweitert: alle Risiken aller Projekte in einer 5×5-Matrix, Zellen zeigen Anzahl und betroffene Projekte
+- Top-Risiken-Liste: höchste Scores zuerst mit Projekt-Verweis
+- Filter nach Programm, Bereich, Projektleiter
+
+**Akzeptanzkriterien:**
+- [ ] Gesamtmatrix summiert Risiken korrekt über alle Projekte
+- [ ] Klick auf Zelle zeigt betroffene Projekte
+- [ ] Top-Risiken nach Score sortiert
+
+**Tests:**
+- Manuell: 2 Projekte mit Risiken anlegen, Gesamtmatrix gegenrechnen
+
+---
+
+## Epic 36: Statusampel
+
+### US-36.1: Ampel-Darstellung des Projektstatus
+**Als** Auftraggeber **möchte ich** den Projektstatus als klassische Ampel (rot/gelb/grün) sehen, **damit** der Status ohne Vorwissen verständlich ist.
+
+**Definition of Done:**
+- Ampel-Komponente (drei Kreise, aktiver leuchtet) überall wo RAG angezeigt wird: Dashboard, Projektliste, Detail, Cockpit
+- Ampel wird manuell gesetzt (bestehendes `rag`-Feld) oder automatisch vorgeschlagen aus Kennzahlen (überfällige Meilensteine, Budgetabweichung > 10 %, offene Eskalationen → rot)
+- Automatik-Vorschlag ist überschreibbar
+
+**Akzeptanzkriterien:**
+- [ ] Ampel zeigt gesetzten RAG-Status korrekt
+- [ ] Automatik: überfälliger Meilenstein + Budget > 10 % → Vorschlag „rot"
+- [ ] Manuelles Setzen überschreibt Automatik
+
+**Tests:**
+- Manuell: Meilenstein überfällig machen, Automatik-Vorschlag prüfen
+
+---
+
+## Epic 37: Textlicher Ist-Stand & Zielstellung
+
+### US-37.1: Ist-Stand und Zielstellung pro Projekt
+**Als** Projektleiter **möchte ich** textlich festhalten, wo das Projekt gerade steht (Ist-Stand) und was als nächstes erreicht werden soll (Zielstellung), **damit** Auftraggeber und Team den Fortschritt verbal nachvollziehen können.
+
+**Definition of Done:**
+- Felder am Projekt: `istStand` (Text), `zielstellung` (Text), `zielTermin` (Datum)
+- Anzeige in Detailansicht und im Cockpit
+- Verlauf: `statusReports`: `[{ istStand, zielstellung, zielTermin, createdAt, author }]` – jeder Eintrag bleibt als Historie erhalten
+
+**Akzeptanzkriterien:**
+- [ ] Ist-Stand/Zielstellung editierbar im Editor
+- [ ] Speichern legt Eintrag in `statusReports` an (alte Version bleibt erhalten)
+- [ ] Detail zeigt aktuellen Stand + Historie der letzten 5 Statusberichte
+
+**Tests:**
+- Manuell: Stand zweimal aktualisieren, Historie prüfen
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
 - Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)

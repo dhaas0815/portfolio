@@ -986,6 +986,30 @@
 
 ---
 
+## Teil 6: Backend (ADR-001, YunoHost + PostgreSQL)
+
+## Epic 39: API-Kern, Schema & Migration
+**Als** Entwickler **möchte ich** ein lauffähiges REST-API mit versioniertem Schema, **damit** das Frontend Daten transaktional speichern kann.
+**Umgesetzt in:** `server/` (zero-dependency node:http, `node:sqlite` lokal / `pg` Produktion), `schema.sqlite.sql`/`schema.pg.sql`, `migrate.js`, Tests in `test/api.test.js` (7/7 grün).
+
+## Epic 40: Auth (GitHub OAuth Device Flow) & Rollen
+**Als** Nutzer **möchte ich** mich per GitHub OAuth anmelden, **damit** kein PAT mehr im Browser liegt.
+Rollen viewer/editor/admin serverseitig geprüft; Dev-Login nur mit `ALLOW_DEV_TOKEN=1`. Umgesetzt in `server/auth.js`.
+
+## Epic 41: Frontend-REST-Modus
+**Als** Nutzer **möchte ich** per `config.json → api.mode = "rest"` zwischen GitHub-API- und REST-Backend wechseln können.
+Umgesetzt in `js/api.js` (`restLoadAll`, REST-Persist via PUT-Upsert) + `js/main.js`.
+
+## Epic 42: YunoHost-Packaging
+**Als** Admin **möchte ich** die App per `yunohost app install <git-url>` auf meinem Home Server deployen.
+Umgesetzt (best effort, auf echtem YunoHost ungetestet): `yunohost/manifest.toml` + `scripts/{install,remove,upgrade,backup_restore}` + `conf/{systemd.service,nginx.conf}`; PostgreSQL-Ressource, Node 22, nginx-Reverse-Proxy, TLS/Backups durch YunoHost.
+
+## Epic 43: JSON-Import/Export & Sync
+**Als** Admin **möchte ich** bestehende `data/*.json` importieren und jederzeit als JSON exportieren (Backup/Audit).
+Umgesetzt: `server/import-json.js`, `server/export-json.js`, `GET /api/sync?since=`, Polling alle 30 s (ADR-Entscheidung).
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
 - Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)

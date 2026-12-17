@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+ynh_remove_systemd_config
+ynh_remove_nginx_config
+ynh_psql_remove_db --database="$db_name" --user="$db_user" || true

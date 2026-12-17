@@ -88,7 +88,60 @@ export function persistData(message) {
     });
   }
 
+/* ---------- REST-Modus (Backend-API statt GitHub Contents API) ---------- */
+export function apiMode() {
+    return (config && config.api && config.api.mode) || 'github';
+}
+export function apiBase() {
+    return (config && config.api && config.api.base) || '';
+}
+function restHeaders() {
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+}
+export async function restLoadAll() {
+    const b = apiBase();
+    const get = async (p) => (await fetch(b + p, { headers: restHeaders() })).json();
+    const [projects, activity, goals, programs, knowledge, criteria, persons, departments, glossary] = await Promise.all([
+      get('/api/projects'), get('/api/activity'), get('/api/goals'), get('/api/programs'),
+      get('/api/knowledge'), get('/api/criteria'), get('/api/persons'), get('/api/departments'), get('/api/glossary')
+    ]);
+    return { projects, activity, goals, programs, knowledge, criteria, persons, departments, glossary };
+}
+async function restPersistProjects() {
+    const b = apiBase();
+    for (const p of projects) {
+        const r = await fetch(b + '/api/projects/' + encodeURIComponent(p.id), {
+            method: 'PUT', headers: restHeaders(), body: JSON.stringify(p)
+        });
+        if (!r.ok && r.status !== 409) throw new Error('REST Fehler: HTTP ' + r.status);
+    }
+    return true;
+}
+
 export function persistFiles(files, fallbackName) {
+    if (apiMode() === 'rest') {
+      if (!isLoggedIn()) {
+        toast('Nicht angemeldet – REST-Schreibzugriff nicht möglich.', 'error');
+        return Promise.resolve(false);
+      }
+      if (!navigator.onLine) {
+        toast('Offline – Speichern nicht möglich.', 'error');
+        return Promise.resolve(false);
+      }
+      const isProjects = files.some(function (f) { return f.path.indexOf('projects.json') >= 0; });
+      if (!isProjects) {
+        files.forEach(function (f) { downloadJSON(f.path.split('/').pop(), f.data); });
+        toast('REST-Modus: nur Projekte werden synchronisiert – Rest als JSON-Download.', 'error');
+        return Promise.resolve(false);
+      }
+      return restPersistProjects().then(function () {
+        toast('Im Backend gespeichert.', 'success');
+        return true;
+      }).catch(function (err) {
+        toast('API Fehler: ' + err.message, 'error');
+        return false;
+      });
+    }
     if (!navigator.onLine) {
       (fallbackName ? [[fallbackName, files[0].data]] : files).forEach(function (f) { downloadJSON(f[0], f[1]); });
       toast('Offline – Speichern nicht möglich. JSON heruntergeladen.', 'error');

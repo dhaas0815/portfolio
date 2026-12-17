@@ -1,0 +1,10 @@
+#!/bin/bash
+# YunoHost backup/restore hooks – sichert App-Dateien und dumped die PostgreSQL-DB
+set -euo pipefail
+if [ "$1" = "backup" ]; then
+    ynh_psql_dump_db --database="$db_name" > "$backup_dir/$db_name.sql"
+else
+    ynh_psql_remove_db --database="$db_name" --user="$db_user" || true
+    ynh_psql_create_db --database="$db_name" --user="$db_user"
+    ynh_psql_db_shell "$db_name" < "$backup_dir/$db_name.sql" || true
+fi

@@ -1,0 +1,15 @@
+[Unit]
+Description=Portfolio API (Node.js)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=__APP__
+WorkingDirectory=__FINAL_PATH__
+EnvironmentFile=__ENV_FILE__
+ExecStart=__NODEJS_DIR__/node server/server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

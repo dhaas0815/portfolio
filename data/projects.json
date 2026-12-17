@@ -5,6 +5,20 @@
     "description": "**Interaktives Projektportfolio** zur Verwaltung aller laufenden und abgeschlossenen Projekte.\n\n- Theming-System für Corporate Identity\n- Dashboard mit Statistiken\n- Filterbare Projektliste",
     "type": "software",
     "status": "active",
+    "goalIds": ["goal-003"],
+    "programId": "prog-001",
+    "sponsor": "Geschäftsführung",
+    "rag": "green",
+    "budget": 50000,
+    "costActual": 12000,
+    "milestones": [
+      { "title": "Grundgerüst fertig", "dueDate": "2026-12-20", "done": true },
+      { "title": "PPM-Features live", "dueDate": "2027-01-31", "done": false }
+    ],
+    "risks": [
+      { "title": "Token-Leak in statischer App", "probability": 2, "impact": 4, "mitigation": "Token nur in sessionStorage, nie committen", "owner": "Daniel" }
+    ],
+    "quality": { "testCoverage": 60, "openDefects": 2, "reviewScore": 4 },
     "techStack": ["HTML5", "CSS3", "Vanilla JS"],
     "team": ["Daniel"],
     "tags": ["open-source", "intern"],
@@ -32,7 +46,18 @@
     "title": "Kunden-Dashboard",
     "description": "Dashboard für einen Kunden mit **Echtzeit-Metriken** und Reporting.\n\n- Visualisierung von KPIs\n- Export als PDF",
     "type": "software",
-    "status": "planning",
+    "status": "submitted",
+    "goalIds": ["goal-001", "goal-002"],
+    "programId": "prog-001",
+    "sponsor": "Vertrieb",
+    "businessCase": {
+      "benefit": "Echtzeit-Reporting spart 5 h/Woche Analysezeit, schnellere Entscheidungen für Kunden.",
+      "costEstimate": 120000,
+      "durationWeeks": 16,
+      "risks": ["Datenqualität der Quellsysteme", "Scope Creep bei KPI-Definition"],
+      "alternatives": ["Externes BI-Tool einkaufen", "Manuelle Reports beibehalten"]
+    },
+    "score": { "ratings": { "strategic": 5, "roi": 4, "risk": 3, "resources": 3 }, "total": 4.1 },
     "techStack": ["React", "TypeScript", "D3.js"],
     "team": ["Daniel", "Anna"],
     "tags": ["kunde-x", "frontend"],
@@ -77,7 +102,15 @@
     "title": "Datenanalyse Quartalsbericht",
     "description": "Analyse der **Quartalsdaten** und Erstellung eines Berichts für das Management.",
     "type": "data-science",
-    "status": "paused",
+    "status": "deferred",
+    "goalIds": ["goal-002"],
+    "decision": {
+      "status": "deferred",
+      "reason": "Budget für 2027 priorisiert für Digitalisierungsprogramm; Wiedervorlage Q2 2027.",
+      "decidedBy": "Bewilligungsgremium",
+      "decidedAt": "2026-12-15T10:00:00Z",
+      "deferUntil": "2027-04-01"
+    },
     "techStack": ["Python", "Pandas", "Matplotlib"],
     "team": ["Daniel", "Tom"],
     "tags": ["reporting", "intern"],

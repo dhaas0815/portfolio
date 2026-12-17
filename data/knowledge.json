@@ -1,0 +1,24 @@
+[
+  {
+    "id": "kb-001",
+    "title": "Corporate Identity in statischen Web-Apps",
+    "body": "**Lesson:** CSS Custom Properties sind der wartbarste Weg für Theming.\n\n- Farben zentral in `config.json` pflegen\n- Zur Laufzeit auf `:root` setzen\n- Dark Mode als zweiter Variablensatz",
+    "category": "Lesson Learned",
+    "tags": ["frontend", "theming", "css"],
+    "projectId": "proj-001",
+    "author": "Daniel",
+    "createdAt": "2026-12-18T10:00:00Z",
+    "updatedAt": "2026-12-18T10:00:00Z"
+  },
+  {
+    "id": "kb-002",
+    "title": "GitHub API Persistenz aus dem Browser",
+    "body": "**How-To:** Dateien direkt aus einer statischen App committen.\n\n1. GET `contents/<path>` holt den `sha`\n2. PUT mit `sha`, `content` (Base64) und `branch`\n3. Token nur im Session-Storage halten",
+    "category": "How-To",
+    "tags": ["github", "api", "persistence"],
+    "projectId": "proj-001",
+    "author": "Daniel",
+    "createdAt": "2026-12-18T11:00:00Z",
+    "updatedAt": "2026-12-18T11:00:00Z"
+  }
+]

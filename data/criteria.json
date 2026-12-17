@@ -1,0 +1,6 @@
+[
+  { "key": "strategic", "label": "Strategischer Nutzen", "weight": 40 },
+  { "key": "roi", "label": "ROI / wirtschaftlicher Nutzen", "weight": 30 },
+  { "key": "risk", "label": "Risiko (niedrig = besser)", "weight": 20 },
+  { "key": "resources", "label": "Ressourcenbedarf (niedrig = besser)", "weight": 10 }
+]

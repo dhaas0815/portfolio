@@ -11,6 +11,9 @@
   var programs = [];
   var knowledge = [];
   var criteria = [];
+  var persons = [];
+  var departments = [];
+  var glossary = [];
   var token = sessionStorage.getItem('gh_token') || null;
 
   var STATUS_LABELS = {
@@ -651,7 +654,7 @@
       '<div class="detail-page">' +
         '<a class="back-link" href="#/projects">&larr; Zurück zur Liste</a>' +
         '<div class="detail-header">' +
-          '<h1>' + esc(p.title) + ' ' + ragBadge(p.rag) + '</h1>' +
+          '<h1>' + esc(p.title) + ' ' + ampel(p.rag, 16) + '</h1>' +
           '<div class="detail-meta">' + typeBadge(p.type) + statusBadge(p.status) + tags +
             (p.goalIds && p.goalIds.length ? '<span class="badge badge-type">🎯 ' + esc(goalTitles(p.goalIds)) + '</span>' : '') +
             (p.programId && programs.find(function (pr) { return pr.id === p.programId; }) ? '<a class="badge badge-type" style="text-decoration:none" href="#/programs/' + esc(p.programId) + '">Programm: ' + esc(programs.find(function (pr) { return pr.id === p.programId; }).title) + '</a>' : '') +
@@ -664,6 +667,9 @@
           '<div class="detail-info-card"><div class="info-label">Start</div><div class="info-value">' + fmtDate(p.startDate) + '</div></div>' +
           '<div class="detail-info-card"><div class="info-label">Ende</div><div class="info-value">' + fmtDate(p.endDate) + '</div></div>' +
           '<div class="detail-info-card"><div class="info-label">Auftraggeber</div><div class="info-value">' + esc(p.sponsor || '–') + '</div></div>' +
+          '<div class="detail-info-card"><div class="info-label">Projektleiter</div><div class="info-value">' + (p.projectLeadId ? '<a href="#/persons/' + esc(p.projectLeadId) + '">' + esc(personName(p.projectLeadId)) + '</a>' : '–') + '</div></div>' +
+          '<div class="detail-info-card"><div class="info-label">Betroffene Bereiche</div><div class="info-value">' + ((p.affectedAreas || []).map(function (d) { return esc(deptName(d)); }).join(', ') || '–') + '</div></div>' +
+          '<div class="detail-info-card"><div class="info-label">RAG-Vorschlag</div><div class="info-value">' + ampel(suggestRag(p), 12) + ' <small style="color:var(--color-text-muted)">' + esc(RAG_LABELS[suggestRag(p)]) + '</small></div></div>' +
           '<div class="detail-info-card"><div class="info-label">Budget</div><div class="info-value">' + (p.budget ? p.budget.toLocaleString('de-DE') + ' €' : '–') + '</div></div>' +
           '<div class="detail-info-card"><div class="info-label">Ist-Kosten</div><div class="info-value">' + (p.costActual != null ? p.costActual.toLocaleString('de-DE') + ' €' : '–') + '</div></div>' +
           '<div class="detail-info-card"><div class="info-label">Score</div><div class="info-value">' + (p.score && p.score.total != null ? p.score.total + ' / 5' : '–') + '</div></div>' +
@@ -687,6 +693,20 @@
         (p.quality ? '<div class="detail-body" style="margin-top:24px"><h2>Qualität</h2><p style="font-size:0.9rem">Testabdeckung: ' + (p.quality.testCoverage != null ? p.quality.testCoverage + ' %' : '–') +
           ' · Offene Defekte: ' + (p.quality.openDefects != null ? p.quality.openDefects : '–') +
           ' · Review-Score: ' + (p.quality.reviewScore != null ? p.quality.reviewScore + ' / 5' : '–') + '</p></div>' : '') +
+        (p.istStand || p.zielstellung ? '<div class="detail-body" style="margin-top:24px"><h2>Ist-Stand & Zielstellung</h2>' +
+          '<p><strong>Ist-Stand:</strong> ' + esc(p.istStand || '–') + '</p>' +
+          '<p><strong>Zielstellung:</strong> ' + esc(p.zielstellung || '–') + (p.zielTermin ? ' <em>(Zieltermin: ' + fmtDate(p.zielTermin) + ')</em>' : '') + '</p>' +
+          (p.statusReports && p.statusReports.length ? '<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--color-text-muted);font-size:0.85rem">Verlauf (' + p.statusReports.length + ' Statusberichte)</summary><ul class="note-list" style="margin-top:8px">' +
+            p.statusReports.slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); }).slice(0, 5).map(function (s) {
+              return '<li class="note-item"><small style="color:var(--color-text-muted)">' + fmtDateTime(s.createdAt) + ' · ' + esc(s.author || '–') + '</small><br>Ist: ' + esc(s.istStand || '–') + '<br>Ziel: ' + esc(s.zielstellung || '–') + '</li>';
+            }).join('') + '</ul></details>' : '') +
+        '</div>' : '') +
+        (p.budgets && p.budgets.length ? '<div class="detail-body" style="margin-top:24px"><h2>Budgets</h2><table class="data-table"><thead><tr><th>Jahr</th><th>Geplant</th><th>Ist</th><th>Forecast</th></tr></thead><tbody>' +
+          p.budgets.map(function (b) {
+            var dev = b.planned ? Math.round(((b.forecast != null ? b.forecast : b.actual || 0) / b.planned) * 100) : null;
+            return '<tr><td>' + b.year + '</td><td>' + (b.planned || 0).toLocaleString('de-DE') + ' €</td><td>' + (b.actual || 0).toLocaleString('de-DE') + ' €</td><td>' + (b.forecast != null ? b.forecast.toLocaleString('de-DE') + ' €' : '–') + (dev != null ? ' <span style="color:' + (dev > 110 ? 'var(--color-danger)' : dev > 100 ? 'var(--color-warning)' : 'var(--color-success)') + '">(' + dev + ' %)</span>' : '') + '</td></tr>';
+          }).join('') + '</tbody></table></div>' : '') +
+        (p.risks && p.risks.length ? '<div class="detail-body" style="margin-top:24px"><h2>Risikomatrix</h2>' + riskMatrixHtml(p.risks.map(function (r) { return { project: p, r: r }; })) + '</div>' : '') +
         (p.decision ? '<div class="detail-body" style="margin-top:24px"><h2>Entscheidung</h2><div class="decision-box decision-' + esc(p.decision.status) + '">' +
           '<strong>' + esc(STATUS_LABELS[p.decision.status] || p.decision.status) + '</strong>' +
           (p.decision.deferUntil ? ' bis ' + fmtDate(p.decision.deferUntil) : '') +
@@ -812,6 +832,30 @@
           '<div class="form-row">' +
             '<div class="form-group"><label for="in-sponsor">Auftraggeber</label>' +
               '<input type="text" id="in-sponsor" value="' + esc(p.sponsor || '') + '"></div>' +
+            '<div class="form-group"><label for="in-lead">Projektleiter</label><select id="in-lead"><option value="">–</option>' +
+              persons.map(function (ps) {
+                return '<option value="' + esc(ps.id) + '"' + (p.projectLeadId === ps.id ? ' selected' : '') + '>' + esc(ps.name) + ' (' + esc(ps.role) + ')</option>';
+              }).join('') + '</select></div>' +
+          '</div>' +
+          '<div class="form-group"><label for="in-areas">Betroffene Bereiche (Mehrfachauswahl)</label>' +
+            '<select id="in-areas" multiple size="3" style="height:auto">' +
+              departments.map(function (d) {
+                return '<option value="' + esc(d.id) + '"' + ((p.affectedAreas || []).indexOf(d.id) >= 0 ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+              }).join('') + '</select></div>' +
+          '<div class="form-group"><label for="in-assign">Zuordnungen (eine pro Zeile: Person | Rolle | Allokation %)</label>' +
+            '<textarea id="in-assign" style="min-height:60px" placeholder="pers-001 | Projektleiter | 40">' +
+            esc((p.assignments || []).map(function (a) { return a.personId + ' | ' + a.role + ' | ' + (a.allocationPct || 0); }).join('\n')) + '</textarea></div>' +
+          '<div class="form-group"><label for="in-budgets">Budgets (eine pro Zeile: Jahr | geplant | ist | forecast)</label>' +
+            '<textarea id="in-budgets" style="min-height:60px" placeholder="2027 | 30000 | 0 | 32000">' +
+            esc((p.budgets || []).map(function (b) { return b.year + ' | ' + (b.planned || '') + ' | ' + (b.actual != null ? b.actual : '') + ' | ' + (b.forecast != null ? b.forecast : ''); }).join('\n')) + '</textarea></div>' +
+          '<div class="form-group"><label for="in-ist">Ist-Stand (textlich)</label>' +
+            '<textarea id="in-ist" style="min-height:60px">' + esc(p.istStand || '') + '</textarea></div>' +
+          '<div class="form-row">' +
+            '<div class="form-group"><label for="in-ziel">Zielstellung (textlich)</label>' +
+              '<textarea id="in-ziel" style="min-height:60px">' + esc(p.zielstellung || '') + '</textarea></div>' +
+            '<div class="form-group"><label for="in-zieltermin">Zieltermin</label>' +
+              '<input type="date" id="in-zieltermin" value="' + esc(p.zielTermin || '') + '"></div>' +
+          '</div>' +
             '<div class="form-group"><label for="in-rag">RAG-Ampel</label><select id="in-rag">' +
               '<option value="">–</option>' +
               ['green', 'amber', 'red'].map(function (r) {
@@ -946,6 +990,23 @@
       var qDef = document.getElementById('in-q-def').value;
       var qRev = document.getElementById('in-q-rev').value;
 
+      var areaSel = Array.prototype.map.call(document.getElementById('in-areas').selectedOptions, function (o) { return o.value; });
+      var assignments = document.getElementById('in-assign').value.split('\n')
+        .map(function (l) { return l.trim(); }).filter(Boolean)
+        .map(function (l) {
+          var parts = l.split('|').map(function (s) { return s.trim(); });
+          return { personId: parts[0] || '', role: parts[1] || '', allocationPct: parseInt(parts[2], 10) || 0 };
+        });
+      var budgets = document.getElementById('in-budgets').value.split('\n')
+        .map(function (l) { return l.trim(); }).filter(Boolean)
+        .map(function (l) {
+          var parts = l.split('|').map(function (s) { return s.trim(); });
+          return { year: parseInt(parts[0], 10), planned: parts[1] ? parseInt(parts[1], 10) : null, actual: parts[2] ? parseInt(parts[2], 10) : null, forecast: parts[3] ? parseInt(parts[3], 10) : null };
+        });
+      var istStand = document.getElementById('in-ist').value.trim();
+      var zielstellung = document.getElementById('in-ziel').value.trim();
+      var zielTermin = document.getElementById('in-zieltermin').value || null;
+
       var data = {
         id: p.id,
         title: title,
@@ -955,6 +1016,14 @@
         goalIds: goalSel,
         programId: p.programId || null,
         sponsor: document.getElementById('in-sponsor').value.trim() || null,
+        projectLeadId: document.getElementById('in-lead').value || null,
+        assignments: assignments,
+        affectedAreas: areaSel,
+        budgets: budgets,
+        istStand: istStand || null,
+        zielstellung: zielstellung || null,
+        zielTermin: zielTermin,
+        statusReports: p.statusReports || [],
         rag: document.getElementById('in-rag').value || null,
         budget: document.getElementById('in-budget').value ? parseInt(document.getElementById('in-budget').value, 10) : null,
         costActual: document.getElementById('in-cost').value ? parseInt(document.getElementById('in-cost').value, 10) : null,
@@ -1005,6 +1074,13 @@
       }
 
       var isNew = !projects.find(function (x) { return x.id === p.id; });
+      if (!isNew && (istStand !== (p.istStand || '') || zielstellung !== (p.zielstellung || '') || zielTermin !== (p.zielTermin || null))) {
+        data.statusReports = (p.statusReports || []).concat([{
+          istStand: p.istStand || '', zielstellung: p.zielstellung || '', zielTermin: p.zielTermin || null,
+          createdAt: new Date().toISOString(), author: 'angemeldet'
+        }]);
+      }
+
       var idx = projects.findIndex(function (x) { return x.id === p.id; });
       if (idx >= 0) projects[idx] = data; else projects.push(data);
       logActivity(isNew ? 'created' : 'updated', data.id, data.title);
@@ -1197,6 +1273,54 @@
       var g = goals.find(function (x) { return x.id === gid; });
       return g ? g.title : gid;
     }).join(', ');
+  }
+
+  function personName(id) {
+    var p = persons.find(function (x) { return x.id === id; });
+    return p ? p.name : (id || '–');
+  }
+  function personById(id) { return persons.find(function (x) { return x.id === id; }); }
+  function deptName(id) {
+    var d = departments.find(function (x) { return x.id === id; });
+    return d ? d.name : id;
+  }
+  function effectiveCapacity(p) {
+    return Math.round((p.weeklyHours || 40) * (p.availabilityPct != null ? p.availabilityPct : 100) / 100 * 10) / 10;
+  }
+  function allocationOf(personId) {
+    var sum = 0;
+    projects.forEach(function (p) {
+      if (['active', 'planning'].indexOf(p.status) < 0) return;
+      (p.assignments || []).forEach(function (a) { if (a.personId === personId) sum += (a.allocationPct || 0); });
+    });
+    return sum;
+  }
+
+  /* Epic 36: Statusampel */
+  function ampel(rag, size) {
+    if (!rag) return '';
+    var s = size || 14;
+    function lamp(color, active) {
+      return '<span style="display:inline-block;width:' + s + 'px;height:' + s + 'px;border-radius:50%;' +
+        'background:' + (active ? RAG_COLORS[color] : 'rgba(128,128,128,0.25)') +
+        (active ? ';box-shadow:0 0 6px ' + RAG_COLORS[color] : '') + '"></span>';
+    }
+    return '<span class="ampel" title="' + esc(RAG_LABELS[rag]) + '" style="display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle">' +
+      lamp('red', rag === 'red') + lamp('amber', rag === 'amber') + lamp('green', rag === 'green') + '</span>';
+  }
+
+  function suggestRag(p) {
+    var today = new Date().toISOString().slice(0, 10);
+    var overdue = (p.milestones || []).some(function (m) { return !m.done && m.dueDate && m.dueDate < today; });
+    var budgetOver = p.budget && p.costActual && p.costActual / p.budget > 1.1;
+    var openEsc = (p.escalations || []).some(function (e) { return e.status === 'open' && e.level >= 2; });
+    var riskHigh = (p.risks || []).some(function (r) { return r.probability * r.impact >= 15; });
+    if (overdue || budgetOver || openEsc || riskHigh) return 'red';
+    var soon = (p.milestones || []).some(function (m) { return !m.done && m.dueDate; });
+    var esc = (p.escalations || []).some(function (e) { return e.status === 'open'; });
+    var riskMid = (p.risks || []).some(function (r) { return r.probability * r.impact >= 8; });
+    if (soon || esc || riskMid) return 'amber';
+    return 'green';
   }
 
   /* ---------- Epic 22: Ziele & Programme ---------- */
@@ -1666,6 +1790,331 @@
     });
   }
 
+  /* ---------- Epic 30: Personen & Projektleiter ---------- */
+  function viewPersons() {
+    var rows = persons.map(function (p) {
+      var alloc = allocationOf(p.id);
+      var cap = effectiveCapacity(p);
+      var loadPct = cap ? Math.round(alloc / 100 * cap / cap * alloc) : 0;
+      loadPct = Math.round(alloc);
+      var color = loadPct > 100 ? 'var(--color-danger)' : loadPct > 90 ? 'var(--color-warning)' : 'var(--color-success)';
+      var leadCount = projects.filter(function (pr) { return pr.projectLeadId === p.id; }).length;
+      return '<tr>' +
+        '<td><a href="#/persons/' + esc(p.id) + '"><strong>' + esc(p.name) + '</strong></a></td>' +
+        '<td>' + esc(p.role) + '</td>' +
+        '<td>' + esc(deptName(p.department)) + '</td>' +
+        '<td>' + cap + ' h/Woche</td>' +
+        '<td><span class="badge" style="background:' + color + ';color:#fff">' + loadPct + ' %</span></td>' +
+        '<td>' + leadCount + '</td></tr>';
+    }).join('');
+
+    app.innerHTML = '<div class="persons-page"><h1>Personen</h1>' +
+      '<p style="color:var(--color-text-muted);margin-bottom:16px;font-size:0.9rem">Auslastung = Σ Allokation % aktiver/planender Projekte.</p>' +
+      (rows ? '<table class="data-table"><thead><tr><th>Name</th><th>Rolle</th><th>Bereich</th><th>Kapazität</th><th>Auslastung</th><th>Leitet Projekte</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            : '<div class="empty-state">Keine Personen erfasst.</div>') + '</div>';
+  }
+
+  function viewPersonDetail(id) {
+    var p = personById(id);
+    if (!p) { app.innerHTML = '<div class="empty-state">Person nicht gefunden.</div>'; return; }
+    var mine = projects.filter(function (pr) {
+      return pr.projectLeadId === id || (pr.assignments || []).some(function (a) { return a.personId === id; });
+    });
+    var rows = mine.map(function (pr) {
+      var a = (pr.assignments || []).find(function (x) { return x.personId === id; });
+      return '<tr><td><a href="#/projects/' + esc(pr.id) + '">' + esc(pr.title) + '</a></td>' +
+        '<td>' + (pr.projectLeadId === id ? '<strong>Projektleiter</strong>' : esc(a ? a.role : '–')) + '</td>' +
+        '<td>' + statusBadge(pr.status) + '</td>' +
+        '<td>' + ampel(pr.rag) + '</td>' +
+        '<td>' + (a ? a.allocationPct + ' %' : '–') + '</td></tr>';
+    }).join('');
+
+    app.innerHTML =
+      '<div class="detail-page">' +
+        '<a class="back-link" href="#/persons">← Zurück zu Personen</a>' +
+        '<div class="detail-header"><h1>' + esc(p.name) + '</h1>' +
+        '<div class="detail-meta"><span class="badge badge-type">' + esc(p.role) + '</span>' +
+        '<span class="badge badge-tech">' + esc(deptName(p.department)) + '</span>' +
+        '<span class="badge badge-tech">' + effectiveCapacity(p) + ' h/Woche effektiv</span>' +
+        '<span class="badge" style="background:' + (allocationOf(id) > 100 ? 'var(--color-danger)' : allocationOf(id) > 90 ? 'var(--color-warning)' : 'var(--color-success)') + ';color:#fff">Auslastung ' + allocationOf(id) + ' %</span>' +
+        '</div></div>' +
+        '<div class="detail-body"><h2>Zugewiesene Projekte</h2>' +
+        (rows ? '<table class="data-table"><thead><tr><th>Projekt</th><th>Rolle</th><th>Status</th><th>Ampel</th><th>Allokation</th></tr></thead><tbody>' + rows + '</tbody></table>'
+              : '<p>Keine Projekte zugewiesen.</p>') + '</div></div>';
+  }
+
+  /* ---------- Epic 31: Betroffene Bereiche ---------- */
+  function viewDepartments() {
+    var rows = departments.map(function (d) {
+      var affected = projects.filter(function (p) { return (p.affectedAreas || []).indexOf(d.id) >= 0; });
+      return '<tr><td><strong>' + esc(d.name) + '</strong></td>' +
+        '<td>' + esc(d.lead || '–') + '</td>' +
+        '<td>' + affected.length + '</td>' +
+        '<td>' + (affected.length ? affected.slice(0, 3).map(function (p) { return '<a href="#/projects/' + esc(p.id) + '">' + esc(p.title) + '</a>'; }).join(', ') + (affected.length > 3 ? ' …' : '') : '–') + '</td></tr>';
+    }).join('');
+
+    app.innerHTML = '<div class="departments-page"><h1>Bereiche</h1>' +
+      (rows ? '<table class="data-table"><thead><tr><th>Bereich</th><th>Leitung</th><th>Betroffene Projekte</th><th>Projekte</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            : '<div class="empty-state">Keine Bereiche definiert.</div>') + '</div>';
+  }
+
+  /* ---------- Epic 28: Glossar ---------- */
+  function viewGlossary(query) {
+    var params = new URLSearchParams(query || '');
+    var q = (params.get('q') || '').toLowerCase();
+    var cat = params.get('cat') || '';
+    var cats = [];
+    glossary.forEach(function (g) { if (g.category && cats.indexOf(g.category) < 0) cats.push(g.category); });
+    var items = glossary.filter(function (g) {
+      if (cat && g.category !== cat) return false;
+      if (q && (g.term + ' ' + g.definition).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var rows = items.map(function (g) {
+      var rel = (g.relatedTerms || []).map(function (t) { return '<span class="badge badge-tag">' + esc(t) + '</span>'; }).join(' ');
+      return '<div class="glossary-item"><h3>' + esc(g.term) + '</h3>' +
+        (g.category ? '<span class="badge badge-type">' + esc(g.category) + '</span> ' : '') +
+        '<p>' + esc(g.definition) + '</p>' + (rel ? '<div>' + rel + '</div>' : '') + '</div>';
+    }).join('');
+
+    app.innerHTML =
+      '<div class="glossary-page"><h1>Glossar</h1>' +
+      '<div class="filter-bar">' +
+        '<input type="search" class="search-input" id="gl-search" placeholder="Begriff suchen…" value="' + esc(params.get('q') || '') + '">' +
+        '<select class="filter-select" id="gl-cat"><option value="">Alle Kategorien</option>' +
+          cats.map(function (c) { return '<option' + (cat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
+        '</select></div>' +
+      (rows ? '<div class="glossary-list">' + rows + '</div>' : '<div class="empty-state">Keine Einträge gefunden.</div>') +
+      '</div>';
+
+    var si = document.getElementById('gl-search');
+    var deb;
+    si.addEventListener('input', function () {
+      clearTimeout(deb);
+      deb = setTimeout(function () {
+        var p = new URLSearchParams();
+        if (si.value) p.set('q', si.value);
+        if (cat) p.set('cat', cat);
+        location.hash = '#/glossary' + (p.toString() ? '?' + p.toString() : '');
+      }, 300);
+    });
+    document.getElementById('gl-cat').addEventListener('change', function () {
+      var p = new URLSearchParams();
+      if (si.value) p.set('q', si.value);
+      if (this.value) p.set('cat', this.value);
+      location.hash = '#/glossary' + (p.toString() ? '?' + p.toString() : '');
+    });
+  }
+
+  /* ---------- Epic 34: Projektanfrage (öffentlich, ohne Login) ---------- */
+  function viewAnfrage() {
+    app.innerHTML =
+      '<div class="editor-page"><h1>Projektanfrage stellen</h1>' +
+      '<p style="color:var(--color-text-muted);margin-bottom:20px;font-size:0.9rem">Reiche eine Idee für ein neues Projekt ein. Das PMO prüft den Antrag und meldet sich.</p>' +
+      '<form class="editor-form" id="anfrage-form" novalidate>' +
+        '<div class="form-group" id="aq-title"><label for="aq-t">Titel *</label><input type="text" id="aq-t" required><div class="error">Titel ist ein Pflichtfeld.</div></div>' +
+        '<div class="form-group"><label for="aq-d">Beschreibung / Problemstellung *</label><textarea id="aq-d" required style="min-height:100px"></textarea><div class="error">Beschreibung ist ein Pflichtfeld.</div></div>' +
+        '<div class="form-group"><label for="aq-n">Erwarteter Nutzen</label><textarea id="aq-n" style="min-height:70px"></textarea></div>' +
+        '<div class="form-row">' +
+          '<div class="form-group"><label for="aq-w">Wunsch-Zeitraum (von)</label><input type="date" id="aq-w"></div>' +
+          '<div class="form-group"><label for="aq-b">Ansprechpartner (Name/E-Mail) *</label><input type="text" id="aq-b" required><div class="error">Ansprechpartner ist ein Pflichtfeld.</div></div>' +
+        '</div>' +
+        '<div class="form-group"><label for="aq-bereich">Betroffener Bereich</label><select id="aq-bereich"><option value="">–</option>' +
+          departments.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="form-actions"><button type="submit" class="btn btn-primary">Anfrage senden</button></div>' +
+      '</form></div>';
+
+    document.getElementById('anfrage-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var title = document.getElementById('aq-t').value.trim();
+      var desc = document.getElementById('aq-d').value.trim();
+      var contact = document.getElementById('aq-b').value.trim();
+      var ok = true;
+      [['aq-title', title], ['aq-d', desc], ['aq-b', contact]].forEach(function (pair) {
+        var grp = document.getElementById(pair[0]);
+        if (!pair[1]) { grp.classList.add('invalid'); ok = false; } else grp.classList.remove('invalid');
+      });
+      if (!ok) return;
+
+      var anfrage = {
+        id: uid(),
+        title: title,
+        description: desc,
+        type: 'other',
+        status: 'submitted',
+        goalIds: [], programId: null,
+        sponsor: null,
+        projectLeadId: null,
+        assignments: [],
+        affectedAreas: document.getElementById('aq-bereich').value ? [document.getElementById('aq-bereich').value] : [],
+        businessCase: { benefit: document.getElementById('aq-n').value.trim(), costEstimate: null, durationWeeks: null, risks: [], alternatives: [] },
+        source: 'anfrage',
+        requestedBy: contact,
+        startDate: document.getElementById('aq-w').value || null,
+        endDate: null,
+        team: [contact],
+        tags: ['anfrage'],
+        techStack: [], links: [], attachments: [], notes: [], milestones: [], risks: [], escalations: [],
+        budget: null, costActual: null, budgets: [],
+        rag: null, quality: null, score: null, decision: null, pairwiseRank: null,
+        istStand: null, zielstellung: null, zielTermin: null, statusReports: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      if (isLoggedIn()) {
+        projects.push(anfrage);
+        logActivity('created', anfrage.id, anfrage.title + ' (Anfrage)');
+        persistProjects('feat: project request "' + title + '"').then(function (saved) {
+          if (saved) { location.hash = '#/requests'; toast('Anfrage eingereicht und in der Antrags-Inbox.', 'success'); }
+        });
+      } else {
+        downloadJSON('projektanfrage.json', anfrage);
+        toast('Anfrage als JSON heruntergeladen – bitte an das PMO senden.', 'success');
+      }
+    });
+  }
+
+  /* ---------- Epic 29: Paarweiser Vergleich ---------- */
+  function viewPairwise() {
+    var candidates = projects.filter(function (p) { return ['submitted', 'planning', 'active'].indexOf(p.status) >= 0; });
+    var prefs = {};
+    function key(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+
+    function render() {
+      var wins = {};
+      Object.keys(prefs).forEach(function (k) {
+        if (prefs[k] === 'a') { var p = k.split('|'); wins[p[0]] = (wins[p[0]] || 0) + 1; wins[p[1]] = wins[p[1]] || 0; }
+        else if (prefs[k] === 'b') { var q = k.split('|'); wins[q[1]] = (wins[q[1]] || 0) + 1; wins[q[0]] = wins[q[0]] || 0; }
+      });
+      var ranked = candidates.slice().sort(function (a, b) { return (wins[b.id] || 0) - (wins[a.id] || 0); });
+
+      var pairs = [];
+      for (var i = 0; i < candidates.length; i++)
+        for (var j = i + 1; j < candidates.length; j++)
+          pairs.push([candidates[i], candidates[j]]);
+
+      var pairHtml = pairs.map(function (pr) {
+        var k = key(pr[0].id, pr[1].id);
+        var cur = prefs[k];
+        return '<div class="pair-row">' +
+          '<button class="btn btn-secondary pair-btn' + (cur === 'a' ? ' selected' : '') + '" data-k="' + k + '" data-v="a">' + esc(pr[0].title) + '</button>' +
+          '<span style="color:var(--color-text-muted);font-size:0.8rem">vs.</span>' +
+          '<button class="btn btn-secondary pair-btn' + (cur === 'b' ? ' selected' : '') + '" data-k="' + k + '" data-v="b">' + esc(pr[1].title) + '</button>' +
+          (cur === 'equal' ? '<span class="badge badge-tech">gleich</span>' : '') +
+        '</div>';
+      }).join('');
+
+      var rankHtml = ranked.map(function (p, i) {
+        return '<tr><td>' + (i + 1) + '.</td><td><a href="#/projects/' + esc(p.id) + '">' + esc(p.title) + '</a></td>' +
+          '<td>' + (wins[p.id] || 0) + ' Siege</td></tr>';
+      }).join('');
+
+      /* Zyklus-Erkennung */
+      var cycle = false;
+      for (var a = 0; a < candidates.length && !cycle; a++)
+        for (var b = 0; b < candidates.length && !cycle; b++)
+          for (var c = 0; c < candidates.length && !cycle; c++) {
+            if (a === b || b === c || a === c) continue;
+            var A = candidates[a].id, B = candidates[b].id, C = candidates[c].id;
+            if (prefs[key(A, B)] === 'a' && prefs[key(B, C)] === 'b' && prefs[key(A, C)] === 'b') cycle = true;
+          }
+
+      app.innerHTML =
+        '<div class="pairwise-page"><h1>Paarweiser Vergleich</h1>' +
+        (cycle ? '<div class="empty-state" style="background:rgba(220,38,38,0.1);color:var(--color-danger);font-weight:600">⚠ Inkonsistenz erkannt: zyklische Präferenz (A>B>C>A). Bitte Präferenzen prüfen.</div>' : '') +
+        '<div class="detail-section-grid" style="margin-bottom:24px"><div class="detail-body"><h2>Rangfolge (aggregiert)</h2>' +
+          (rankHtml ? '<table class="data-table"><thead><tr><th>Rang</th><th>Projekt</th><th>Siege</th></tr></thead><tbody>' + rankHtml + '</tbody></table>' : '<p>Keine Projekte zum Vergleichen.</p>') +
+        '</div></div>' +
+        '<div class="detail-body"><h2>Vergleiche (' + pairs.length + ' Paare)</h2>' + (pairHtml || '<p>Keine Paare.</p>') + '</div></div>';
+
+      app.querySelectorAll('.pair-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          prefs[btn.getAttribute('data-k')] = btn.getAttribute('data-v');
+          render();
+        });
+      });
+    }
+    render();
+  }
+
+  /* ---------- Epic 32: Budgets ---------- */
+  function viewBudgets() {
+    var rows = projects.filter(function (p) { return (p.budgets && p.budgets.length) || p.budget; }).map(function (p) {
+      var by = {};
+      (p.budgets || []).forEach(function (b) { by[b.year] = b; });
+      if (p.budget && !by[new Date().getFullYear()]) by[new Date().getFullYear()] = { year: new Date().getFullYear(), planned: p.budget, actual: p.costActual, forecast: p.costActual };
+      var cells = Object.keys(by).sort().map(function (y) {
+        var b = by[y];
+        var dev = b.planned ? Math.round(((b.forecast != null ? b.forecast : b.actual || 0) / b.planned) * 100) : null;
+        var color = dev != null && dev > 110 ? 'var(--color-danger)' : dev != null && dev > 100 ? 'var(--color-warning)' : 'var(--color-success)';
+        return '<td>' + y + ': ' + (b.planned || 0).toLocaleString('de-DE') + ' €<br><small style="color:' + color + '">Ist/Forecast: ' + (b.forecast != null ? b.forecast : (b.actual || 0)).toLocaleString('de-DE') + ' € (' + (dev != null ? dev : '–') + ' %)</small></td>';
+      }).join('');
+      return '<tr><td><a href="#/projects/' + esc(p.id) + '">' + esc(p.title) + '</a></td><td>' + statusBadge(p.status) + '</td>' + cells + '</tr>';
+    }).join('');
+
+    app.innerHTML = '<div class="budgets-page"><h1>Budgets</h1>' +
+      '<p style="color:var(--color-text-muted);margin-bottom:16px;font-size:0.9rem">Pro Projekt und Jahr: geplant vs. Ist/Forecast. Rot ab &gt;110 %, Gelb ab &gt;100 %.</p>' +
+      (rows ? '<table class="data-table"><thead><tr><th>Projekt</th><th>Status</th><th>2026</th><th>2027</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            : '<div class="empty-state">Keine Budgets erfasst.</div>') + '</div>';
+  }
+
+  /* ---------- Epic 33: Kapazitätsplanung ---------- */
+  function viewCapacity() {
+    var rows = persons.map(function (p) {
+      var cap = effectiveCapacity(p);
+      var alloc = allocationOf(p.id);
+      var color = alloc > 100 ? 'var(--color-danger)' : alloc > 90 ? 'var(--color-warning)' : 'var(--color-success)';
+      var planned = 0;
+      projects.forEach(function (pr) {
+        if (pr.status !== 'planning') return;
+        (pr.assignments || []).forEach(function (a) { if (a.personId === p.id) planned += (a.allocationPct || 0); });
+      });
+      return '<tr><td><a href="#/persons/' + esc(p.id) + '">' + esc(p.name) + '</a></td>' +
+        '<td>' + esc(p.role) + '</td>' +
+        '<td>' + cap + ' h</td>' +
+        '<td><div class="bar-track" style="height:18px"><div class="bar-fill" style="width:' + Math.min(100, alloc) + '%;background:' + color + '"></div></div></td>' +
+        '<td><span class="badge" style="background:' + color + ';color:#fff">' + alloc + ' %</span></td>' +
+        '<td>' + (planned ? '+' + planned + ' %' : '–') + '</td></tr>';
+    }).join('');
+
+    app.innerHTML = '<div class="capacity-page"><h1>Kapazitätsplanung</h1>' +
+      '<p style="color:var(--color-text-muted);margin-bottom:16px;font-size:0.9rem">Auslastung = Σ Allokation aktiver/planender Projekte. Rot &gt;100 % (überbucht), Gelb &gt;90 %.</p>' +
+      (rows ? '<table class="data-table"><thead><tr><th>Person</th><th>Rolle</th><th>Kapazität</th><th>Auslastung</th><th>%</th><th>Prognose (Planung)</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            : '<div class="empty-state">Keine Personen erfasst.</div>') + '</div>';
+  }
+
+  /* ---------- Epic 35: 5x5-Risikomatrix ---------- */
+  function riskMatrixHtml(allRisks, interactive) {
+    var cells = {};
+    for (var p = 1; p <= 5; p++) for (var i = 1; i <= 5; i++) cells[p + '-' + i] = [];
+    allRisks.forEach(function (x) { if (cells[x.r.probability + '-' + x.r.impact]) cells[x.r.probability + '-' + x.r.impact].push(x); });
+    var html = '<div class="risk-matrix"><div class="risk-matrix-y">Auswirkung →</div><div class="risk-matrix-grid">';
+    for (var imp = 5; imp >= 1; imp--) {
+      html += '<div class="risk-row">';
+      for (var prob = 1; prob <= 5; prob++) {
+        var score = prob * imp;
+        var color = score >= 15 ? '#dc2626' : score >= 8 ? '#d97706' : '#16a34a';
+        var items = cells[prob + '-' + imp];
+        html += '<div class="risk-cell" style="background:' + color + '22;border:1px solid ' + color + '" title="P=' + prob + ' I=' + imp + ' Score=' + score + '">' +
+          '<span class="risk-cell-score">' + score + '</span>' +
+          items.map(function (x) { return '<span class="risk-chip" title="' + esc(x.r.title) + (x.project ? ' (' + esc(x.project.title) + ')' : '') + '">' + esc(x.r.title.slice(0, 12)) + '</span>'; }).join('') +
+        '</div>';
+      }
+      html += '<span class="risk-row-label">I=' + imp + '</span></div>';
+    }
+    html += '<div class="risk-x-labels">' + [1, 2, 3, 4, 5].map(function (n) { return '<span>P=' + n + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="risk-matrix-x">Wahrscheinlichkeit →</div></div>';
+    return html;
+  }
+
+  function allRisks() {
+    var all = [];
+    projects.forEach(function (p) { (p.risks || []).forEach(function (r) { all.push({ project: p, r: r }); }); });
+    return all;
+  }
+
   /* ---------- Router ---------- */
   function route() {
     var hash = location.hash || '#/dashboard';
@@ -1715,7 +2164,12 @@
     } else if (segs[0] === 'milestones') {
       viewMilestones();
     } else if (segs[0] === 'risks') {
-      viewRisks();
+      var matrixOnly = new URLSearchParams(query || '').get('matrix') === '1';
+      if (matrixOnly) {
+        app.innerHTML = '<div class="risks-page"><h1>Risikomatrix (alle Projekte)</h1>' + riskMatrixHtml(allRisks()) + '</div>';
+      } else {
+        viewRisks();
+      }
     } else if (segs[0] === 'resources') {
       viewResources();
     } else if (segs[0] === 'qm') {
@@ -1726,6 +2180,22 @@
       viewKnowledgeDetail(segs[1]);
     } else if (segs[0] === 'search') {
       viewSearch(query);
+    } else if (segs[0] === 'persons' && segs.length === 1) {
+      viewPersons();
+    } else if (segs[0] === 'persons' && segs.length === 2) {
+      viewPersonDetail(segs[1]);
+    } else if (segs[0] === 'departments') {
+      viewDepartments();
+    } else if (segs[0] === 'glossary') {
+      viewGlossary(query);
+    } else if (segs[0] === 'anfrage') {
+      viewAnfrage();
+    } else if (segs[0] === 'pairwise') {
+      viewPairwise();
+    } else if (segs[0] === 'budgets') {
+      viewBudgets();
+    } else if (segs[0] === 'capacity') {
+      viewCapacity();
     } else {
       app.innerHTML = '<div class="empty-state">Seite nicht gefunden. <a href="#/dashboard">Zum Dashboard</a></div>';
     }
@@ -1767,6 +2237,9 @@
     loadJSON('data/programs.json').catch(function () { return []; }),
     loadJSON('data/knowledge.json').catch(function () { return []; }),
     loadJSON('data/criteria.json').catch(function () { return []; }),
+    loadJSON('data/persons.json').catch(function () { return []; }),
+    loadJSON('data/departments.json').catch(function () { return []; }),
+    loadJSON('data/glossary.json').catch(function () { return []; }),
     loadI18n(lang)
   ])
     .then(function (results) {
@@ -1778,6 +2251,9 @@
       programs = results[5] || [];
       knowledge = results[6] || [];
       criteria = results[7] || [];
+      persons = results[8] || [];
+      departments = results[9] || [];
+      glossary = results[10] || [];
 
       var errors = validateAllProjects(projects);
       if (errors.length) {

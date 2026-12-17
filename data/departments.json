@@ -1,0 +1,6 @@
+[
+  { "id": "dept-it", "name": "IT", "lead": "Daniel Haas" },
+  { "id": "dept-marketing", "name": "Marketing", "lead": "Lisa Weber" },
+  { "id": "dept-vertrieb", "name": "Vertrieb", "lead": "" },
+  { "id": "dept-finanzen", "name": "Finanzen", "lead": "" }
+]

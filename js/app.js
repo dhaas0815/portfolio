@@ -25,6 +25,25 @@
     created: 'Angelegt', updated: 'Aktualisiert', deleted: 'Gelöscht'
   };
 
+  /* ---------- Epic 16: Dark Mode ---------- */
+  function initTheme() {
+    var saved = localStorage.getItem('theme');
+    var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+    updateThemeIcon(theme);
+  }
+  function updateThemeIcon(theme) {
+    var btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+  function toggleTheme() {
+    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    updateThemeIcon(next);
+  }
+
   /* ---------- Theming ---------- */
   function applyConfig(cfg) {
     config = cfg;
@@ -338,6 +357,16 @@
           '<span class="recent-date">' + fmtDate(p.updatedAt) + '</span></li>';
       }).join('');
 
+    var allTags = {};
+    projects.forEach(function (p) {
+      (p.tags || []).forEach(function (t) { allTags[t] = (allTags[t] || 0) + 1; });
+    });
+    var tagCloud = Object.keys(allTags).sort(function (a, b) { return allTags[b] - allTags[a]; }).map(function (t) {
+      var size = allTags[t] > 3 ? '1.05rem' : allTags[t] > 1 ? '0.92rem' : '0.82rem';
+      return '<a class="tag-chip" style="font-size:' + size + '" href="#/projects?tag=' + encodeURIComponent(t) + '">' +
+        esc(t) + ' (' + allTags[t] + ')</a>';
+    }).join('');
+
     var recentActivity = activity.slice(0, 5).map(function (a) {
       return '<li><span class="activity-badge small" style="background:' +
         (a.action === 'created' ? 'var(--color-success)' : a.action === 'deleted' ? 'var(--color-danger)' : 'var(--color-primary)') +
@@ -365,6 +394,7 @@
         '</div>' +
         '<div class="stat-grid">' + typeCards + '</div>' +
         '<div class="chart-section"><h2>Status-Verteilung</h2>' + (statusBars || '<p>Keine Projekte vorhanden.</p>') + '</div>' +
+        (tagCloud ? '<div class="chart-section"><h2>Tags</h2><div class="tag-cloud">' + tagCloud + '</div></div>' : '') +
         '<div class="recent-section"><h2>Zuletzt aktualisiert</h2><ul class="recent-list">' + (recent || '<li>Keine Projekte vorhanden.</li>') + '</ul></div>' +
         '<div class="recent-section"><h2><a href="#/activity" style="color:inherit;text-decoration:none">Aktivitäten</a></h2><ul class="recent-list">' + (recentActivity || '<li>Keine Aktivitäten.</li>') + '</ul></div>' +
       '</div>';
@@ -385,17 +415,21 @@
     var filterStatus = params.get('status') || '';
     var filterType = params.get('type') || '';
     var filterTeam = params.get('team') || '';
+    var filterTag = params.get('tag') || '';
     var sort = params.get('sort') || 'updated';
 
     var allTeams = [];
+    var allTags = [];
     projects.forEach(function (p) {
       (p.team || []).forEach(function (m) { if (allTeams.indexOf(m) < 0) allTeams.push(m); });
+      (p.tags || []).forEach(function (t) { if (allTags.indexOf(t) < 0) allTags.push(t); });
     });
 
     var filtered = projects.filter(function (p) {
       if (filterStatus && p.status !== filterStatus) return false;
       if (filterType && p.type !== filterType) return false;
       if (filterTeam && (p.team || []).indexOf(filterTeam) < 0) return false;
+      if (filterTag && (p.tags || []).map(function (t) { return t.toLowerCase(); }).indexOf(filterTag.toLowerCase()) < 0) return false;
       if (search) {
         var hay = (p.title + ' ' + p.description + ' ' + (p.techStack || []).join(' ')).toLowerCase();
         if (hay.indexOf(search) < 0) return false;
@@ -414,10 +448,13 @@
       var techBadges = (p.techStack || []).map(function (t) {
         return '<span class="badge badge-tech">' + esc(t) + '</span>';
       }).join('');
+      var tagBadges = (p.tags || []).map(function (t) {
+        return '<span class="badge badge-tag">' + esc(t) + '</span>';
+      }).join('');
       return '<a class="project-card" href="#/projects/' + esc(p.id) + '">' +
         '<h3>' + esc(p.title) + '</h3>' +
         '<div class="proj-desc">' + md(p.description).replace(/<[^>]+>/g, '') + '</div>' +
-        '<div class="card-badges">' + typeBadge(p.type) + statusBadge(p.status) + techBadges + '</div>' +
+        '<div class="card-badges">' + typeBadge(p.type) + statusBadge(p.status) + tagBadges + techBadges + '</div>' +
       '</a>';
     }).join('');
 
@@ -441,6 +478,11 @@
               return '<option value="' + esc(m) + '"' + (filterTeam === m ? ' selected' : '') + '>' + esc(m) + '</option>';
             }).join('') +
           '</select>' +
+          '<select class="filter-select" id="f-tag"><option value="">Alle Tags</option>' +
+            allTags.map(function (t) {
+              return '<option value="' + esc(t) + '"' + (filterTag.toLowerCase() === t.toLowerCase() ? ' selected' : '') + '>' + esc(t) + '</option>';
+            }).join('') +
+          '</select>' +
           '<select class="filter-select" id="f-sort">' +
             '<option value="updated"' + (sort === 'updated' ? ' selected' : '') + '>Zuletzt bearbeitet</option>' +
             '<option value="title"' + (sort === 'title' ? ' selected' : '') + '>Titel</option>' +
@@ -456,7 +498,7 @@
     function currentQuery() {
       var p = new URLSearchParams();
       if (searchInput.value) p.set('q', searchInput.value);
-      ['status', 'type', 'team', 'sort'].forEach(function (k) {
+      ['status', 'type', 'team', 'tag', 'sort'].forEach(function (k) {
         var el = document.getElementById('f-' + k);
         if (el && el.value && (k !== 'sort' || el.value !== 'updated')) p.set(k, el.value);
       });
@@ -469,7 +511,7 @@
         location.hash = '#/projects' + (q ? '?' + q : '');
       }, 300);
     });
-    ['f-status', 'f-type', 'f-team', 'f-sort'].forEach(function (id) {
+    ['f-status', 'f-type', 'f-team', 'f-tag', 'f-sort'].forEach(function (id) {
       document.getElementById(id).addEventListener('change', function () {
         var q = currentQuery();
         location.hash = '#/projects' + (q ? '?' + q : '');
@@ -492,6 +534,19 @@
     var tech = (p.techStack || []).map(function (t) {
       return '<span class="badge badge-tech">' + esc(t) + '</span>';
     }).join(' ');
+    var tags = (p.tags || []).map(function (t) {
+      return '<a class="badge badge-tag" href="#/projects?tag=' + encodeURIComponent(t) + '" style="text-decoration:none">' + esc(t) + '</a>';
+    }).join(' ');
+    var attachments = (p.attachments || []).map(function (a) {
+      var isImg = /^data:image\//.test(a.url) || /\.(png|jpe?g|gif|webp|svg)$/i.test(a.url);
+      if (isImg) {
+        return '<a class="attachment-item" href="' + esc(a.url) + '" target="_blank" rel="noopener">' +
+          '<img src="' + esc(a.url) + '" alt="' + esc(a.label) + '" loading="lazy">' +
+          '<span>' + esc(a.label) + '</span></a>';
+      }
+      return '<a class="attachment-item" href="' + esc(a.url) + '" target="_blank" rel="noopener">' +
+        '<span style="padding:24px 10px;display:block;text-align:center">📎 ' + esc(a.label) + '</span></a>';
+    }).join('');
     var projActivity = activity.filter(function (a) { return a.projectId === id; }).slice(0, 5).map(function (a) {
       return '<li class="activity-item">' +
         '<span class="activity-badge small" style="background:' +
@@ -505,7 +560,7 @@
         '<a class="back-link" href="#/projects">&larr; Zurück zur Liste</a>' +
         '<div class="detail-header">' +
           '<h1>' + esc(p.title) + '</h1>' +
-          '<div class="detail-meta">' + typeBadge(p.type) + statusBadge(p.status) + '</div>' +
+          '<div class="detail-meta">' + typeBadge(p.type) + statusBadge(p.status) + tags + '</div>' +
         '</div>' +
         '<div class="detail-body"><h2>Beschreibung</h2><p>' + md(p.description) + '</p></div>' +
         '<div class="detail-section-grid">' +
@@ -515,6 +570,7 @@
           '<div class="detail-info-card"><div class="info-label">Ende</div><div class="info-value">' + fmtDate(p.endDate) + '</div></div>' +
         '</div>' +
         (links ? '<div class="detail-body" style="margin-top:24px"><h2>Links</h2><ul>' + links + '</ul></div>' : '') +
+        (attachments ? '<div class="detail-body" style="margin-top:24px"><h2>Anhänge</h2><div class="attachment-gallery">' + attachments + '</div></div>' : '') +
         (projActivity ? '<div class="detail-body" style="margin-top:24px"><h2>Letzte Aktivitäten</h2><ul class="activity-list">' + projActivity + '</ul></div>' : '') +
         '<div class="detail-actions">' +
           '<a class="btn btn-primary" data-requires-auth href="#/projects/' + esc(p.id) + '/edit">Bearbeiten</a>' +
@@ -551,7 +607,10 @@
 
     var teamVal = (p.team || []).join(', ');
     var techVal = (p.techStack || []).join(', ');
+    var tagsVal = (p.tags || []).join(', ');
     var linksVal = (p.links || []).map(function (l) { return l.label + ' | ' + l.url; }).join('\n');
+    var attVal = (p.attachments || []).filter(function (a) { return a.url.indexOf('data:') !== 0; })
+      .map(function (a) { return a.label + ' | ' + a.url; }).join('\n');
 
     app.innerHTML =
       '<div class="editor-page">' +
@@ -576,6 +635,8 @@
             '<input type="text" id="in-tech" value="' + esc(techVal) + '" placeholder="z. B. React, TypeScript, Node.js"></div>' +
           '<div class="form-group"><label for="in-team">Team (kommagetrennt)</label>' +
             '<input type="text" id="in-team" value="' + esc(teamVal) + '" placeholder="z. B. Daniel, Anna"></div>' +
+          '<div class="form-group"><label for="in-tags">Tags (kommagetrennt)</label>' +
+            '<input type="text" id="in-tags" value="' + esc(tagsVal) + '" placeholder="z. B. ki, kunde-x, open-source"></div>' +
           '<div class="form-row">' +
             '<div class="form-group"><label for="in-start">Startdatum</label>' +
               '<input type="date" id="in-start" value="' + esc(p.startDate || '') + '"></div>' +
@@ -584,12 +645,50 @@
           '</div>' +
           '<div class="form-group"><label for="in-links">Links (eine pro Zeile: Label | URL)</label>' +
             '<textarea id="in-links" placeholder="Repository | https://github.com/…">' + esc(linksVal) + '</textarea></div>' +
+          '<div class="form-group"><label for="in-att-urls">Anhänge – URLs (eine pro Zeile: Label | URL)</label>' +
+            '<textarea id="in-att-urls" placeholder="Screenshot | https://…">' + esc(attVal) + '</textarea></div>' +
+          '<div class="form-group"><label for="in-att-files">Anhänge – Bilder hochladen</label>' +
+            '<input type="file" id="in-att-files" accept="image/*" multiple>' +
+            '<div class="form-hint">Bilder werden als Base64 in projects.json gespeichert (max. ca. 500 KB empfohlen). Bereits vorhandene Base64-Anhänge bleiben erhalten.</div>' +
+            '<div id="att-preview" class="attachment-gallery" style="margin-top:10px"></div></div>' +
           '<div class="form-actions">' +
             '<button type="submit" class="btn btn-primary">' + (id ? 'Speichern' : 'Anlegen') + '</button>' +
             '<a class="btn btn-secondary" href="' + (id ? '#/projects/' + esc(id) : '#/projects') + '">Abbrechen</a>' +
           '</div>' +
         '</form>' +
       '</div>';
+
+    var pendingUploads = [];
+    var fileInput = document.getElementById('in-att-files');
+    fileInput.addEventListener('change', function () {
+      Array.prototype.forEach.call(fileInput.files, function (file) {
+        if (file.size > 700000) {
+          toast('Bild "' + file.name + '" ist zu groß (max. ~700 KB).', 'error');
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          pendingUploads.push({ label: file.name, url: reader.result });
+          renderUploadPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+    function renderUploadPreview() {
+      var el = document.getElementById('att-preview');
+      if (!el) return;
+      el.innerHTML = pendingUploads.map(function (a, i) {
+        return '<div class="attachment-item"><img src="' + esc(a.url) + '" alt=""><span>' + esc(a.label) +
+          ' <a href="#" data-del-att="' + i + '" style="color:var(--color-danger)">✕</a></span></div>';
+      }).join('');
+      el.querySelectorAll('[data-del-att]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          pendingUploads.splice(parseInt(link.getAttribute('data-del-att'), 10), 1);
+          renderUploadPreview();
+        });
+      });
+    }
 
     document.getElementById('proj-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -610,6 +709,15 @@
           return { label: parts[0] || parts[1] || '', url: parts[1] || parts[0] || '' };
         });
 
+      var keptAttachments = (p.attachments || []).filter(function (a) { return a.url.indexOf('data:') === 0; });
+      var attUrls = document.getElementById('in-att-urls').value.split('\n')
+        .map(function (l) { return l.trim(); })
+        .filter(Boolean)
+        .map(function (l) {
+          var parts = l.split('|').map(function (s) { return s.trim(); });
+          return { label: parts[0] || parts[1] || '', url: parts[1] || parts[0] || '' };
+        });
+
       var data = {
         id: p.id,
         title: title,
@@ -618,6 +726,8 @@
         status: document.getElementById('in-status').value,
         techStack: document.getElementById('in-tech').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
         team: document.getElementById('in-team').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+        tags: document.getElementById('in-tags').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+        attachments: keptAttachments.concat(attUrls).concat(pendingUploads),
         links: links,
         startDate: document.getElementById('in-start').value || null,
         endDate: document.getElementById('in-end').value || null,
@@ -642,6 +752,120 @@
         else route();
       });
     });
+  }
+
+  /* ---------- Epic 12: Timeline ---------- */
+  function viewTimeline() {
+    var withDates = projects.filter(function (p) { return p.startDate; });
+    var withoutDates = projects.filter(function (p) { return !p.startDate; });
+
+    var allDates = [];
+    withDates.forEach(function (p) {
+      allDates.push(new Date(p.startDate));
+      allDates.push(new Date(p.endDate || Date.now()));
+    });
+    if (!allDates.length) {
+      app.innerHTML = '<div class="timeline-page"><h1>Timeline</h1>' +
+        '<div class="empty-state">Keine Projekte mit Startdatum vorhanden. ' +
+        '<a href="#/new">Projekt mit Datum anlegen</a></div></div>';
+      return;
+    }
+    var minD = new Date(Math.min.apply(null, allDates.map(function (d) { return d.getTime(); })));
+    var maxD = new Date(Math.max.apply(null, allDates.map(function (d) { return d.getTime(); })));
+    minD.setDate(1); minD.setMonth(minD.getMonth() - 1);
+    maxD.setMonth(maxD.getMonth() + 2); maxD.setDate(0);
+    var totalMs = maxD - minD;
+
+    var months = [];
+    var cur = new Date(minD);
+    while (cur <= maxD) {
+      months.push({ label: cur.toLocaleDateString('de-DE', { month: 'short', year: '2-digit' }), start: new Date(cur) });
+      cur.setMonth(cur.getMonth() + 1);
+    }
+
+    function pct(d) { return ((new Date(d) - minD) / totalMs) * 100; }
+
+    var monthCols = months.map(function (m) {
+      var w = ((new Date(m.start.getFullYear(), m.start.getMonth() + 1, 0) - m.start) / totalMs) * 100;
+      return '<div class="timeline-month" style="width:' + w + '%">' + esc(m.label) + '</div>';
+    }).join('');
+
+    var rows = withDates.map(function (p) {
+      var end = p.endDate || new Date().toISOString().slice(0, 10);
+      var left = pct(p.startDate);
+      var width = Math.max(2, pct(end) - left);
+      return '<div class="timeline-row">' +
+        '<div class="timeline-row-label"><a href="#/projects/' + esc(p.id) + '">' + esc(p.title) + '</a></div>' +
+        '<div class="timeline-track">' +
+          '<a class="timeline-bar" href="#/projects/' + esc(p.id) + '" style="left:' + left + '%;width:' + width + '%;background:' + (STATUS_COLORS[p.status] || '#999') + '">' +
+            esc(STATUS_LABELS[p.status] || p.status) +
+          '</a>' +
+        '</div></div>';
+    }).join('');
+
+    var todayPct = pct(new Date().toISOString().slice(0, 10));
+
+    app.innerHTML =
+      '<div class="timeline-page">' +
+        '<h1>Timeline</h1>' +
+        '<div class="timeline-scroll"><div class="timeline-grid">' +
+          '<div class="timeline-header"><div class="timeline-col-label">Projekt</div><div class="timeline-months">' + monthCols + '</div></div>' +
+          rows +
+          (todayPct >= 0 && todayPct <= 100 ? '<div class="timeline-today" style="left:calc(180px + (100% - 180px) * ' + (todayPct / 100) + ')"></div>' : '') +
+        '</div></div>' +
+        (withoutDates.length ? '<p style="margin-top:16px;color:var(--color-text-muted);font-size:0.85rem">Ohne Datum: ' +
+          withoutDates.map(function (p) { return '<a href="#/projects/' + esc(p.id) + '">' + esc(p.title) + '</a>'; }).join(', ') + '</p>' : '') +
+      '</div>';
+  }
+
+  /* ---------- Epic 13: Reports ---------- */
+  function viewReports() {
+    var done = projects.filter(function (p) { return p.status === 'done' && p.startDate && p.endDate; });
+    var durations = done.map(function (p) {
+      return (new Date(p.endDate) - new Date(p.startDate)) / 86400000;
+    });
+    var avgDuration = durations.length ? Math.round(durations.reduce(function (a, b) { return a + b; }, 0) / durations.length) : 0;
+
+    var byQuarter = {};
+    projects.forEach(function (p) {
+      var d = new Date(p.createdAt);
+      var q = d.getFullYear() + '-Q' + (Math.floor(d.getMonth() / 3) + 1);
+      byQuarter[q] = (byQuarter[q] || 0) + 1;
+    });
+    var quarterBars = Object.keys(byQuarter).sort().map(function (q) {
+      var max = Math.max.apply(null, Object.values(byQuarter));
+      return '<div class="bar-row"><span class="bar-label">' + esc(q) + '</span>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + (byQuarter[q] / max * 100) + '%;background:var(--color-primary)"></div></div>' +
+        '<span class="bar-count">' + byQuarter[q] + '</span></div>';
+    }).join('');
+
+    var byStatus = {};
+    projects.forEach(function (p) { byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
+    var statusRows = Object.keys(STATUS_LABELS).map(function (s) {
+      var c = byStatus[s] || 0;
+      var pctv = projects.length ? Math.round(c / projects.length * 100) : 0;
+      return '<div class="bar-row"><span class="bar-label">' + esc(STATUS_LABELS[s]) + '</span>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pctv + '%;background:' + (STATUS_COLORS[s] || '#999') + '"></div></div>' +
+        '<span class="bar-count">' + c + ' (' + pctv + '%)</span></div>';
+    }).join('');
+
+    var activeProjects = projects.filter(function (p) { return p.status === 'active'; }).length;
+
+    app.innerHTML =
+      '<div class="reports-page">' +
+        '<h1>Reports</h1>' +
+        '<div class="report-actions" style="margin-bottom:20px"><button class="btn btn-primary" id="btn-print">🖨 Drucken / PDF exportieren</button></div>' +
+        '<div class="report-grid">' +
+          '<div class="report-card"><div class="report-value">' + projects.length + '</div><div class="report-label">Projekte gesamt</div></div>' +
+          '<div class="report-card"><div class="report-value">' + activeProjects + '</div><div class="report-label">Aktuell aktiv</div></div>' +
+          '<div class="report-card"><div class="report-value">' + done.length + '</div><div class="report-label">Abgeschlossen</div></div>' +
+          '<div class="report-card"><div class="report-value">' + (avgDuration || '–') + (avgDuration ? ' Tage' : '') + '</div><div class="report-label">Ø Projektdauer</div></div>' +
+        '</div>' +
+        '<div class="report-section"><h2>Projekte pro Quartal (erstellt)</h2>' + (quarterBars || '<p>Keine Daten.</p>') + '</div>' +
+        '<div class="report-section"><h2>Status-Verteilung</h2>' + statusRows + '</div>' +
+      '</div>';
+
+    document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
   }
 
   /* ---------- Router ---------- */
@@ -674,6 +898,10 @@
       viewEditor(null);
     } else if (segs[0] === 'activity') {
       viewActivity();
+    } else if (segs[0] === 'timeline') {
+      viewTimeline();
+    } else if (segs[0] === 'reports') {
+      viewReports();
     } else {
       app.innerHTML = '<div class="empty-state">Seite nicht gefunden. <a href="#/dashboard">Zum Dashboard</a></div>';
     }
@@ -683,6 +911,9 @@
   /* ---------- Init ---------- */
   document.getElementById('footer-year').textContent = new Date().getFullYear();
   window.addEventListener('hashchange', route);
+
+  initTheme();
+  document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
 
   var authBtn = document.getElementById('auth-btn');
   authBtn.addEventListener('click', function () {

@@ -11,6 +11,18 @@
     "status": { "enum": ["idea", "planning", "active", "paused", "done", "archived"] },
     "techStack": { "type": "array", "items": { "type": "string" } },
     "team": { "type": "array", "items": { "type": "string" } },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "url"],
+        "properties": {
+          "label": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    },
     "links": {
       "type": "array",
       "items": {

@@ -7,6 +7,10 @@
     "status": "active",
     "techStack": ["HTML5", "CSS3", "Vanilla JS"],
     "team": ["Daniel"],
+    "tags": ["open-source", "intern"],
+    "attachments": [
+      { "label": "Screenshot Dashboard", "url": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='%232563eb'/><text x='200' y='105' font-size='20' fill='white' text-anchor='middle'>Dashboard Preview</text></svg>" }
+    ],
     "links": [
       { "label": "Repository", "url": "https://github.com/dhaas0815/portfolio" }
     ],
@@ -23,6 +27,7 @@
     "status": "planning",
     "techStack": ["React", "TypeScript", "D3.js"],
     "team": ["Daniel", "Anna"],
+    "tags": ["kunde-x", "frontend"],
     "links": [],
     "startDate": "2027-01-15",
     "endDate": null,
@@ -37,6 +42,7 @@
     "status": "idea",
     "techStack": ["Python", "PyTorch", "scikit-learn"],
     "team": ["Daniel"],
+    "tags": ["ki", "forschung"],
     "links": [],
     "startDate": null,
     "endDate": null,
@@ -51,6 +57,7 @@
     "status": "done",
     "techStack": ["Figma", "Adobe XD"],
     "team": ["Anna", "Daniel", "Lisa"],
+    "tags": ["ux", "mobile"],
     "links": [],
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
@@ -65,6 +72,7 @@
     "status": "paused",
     "techStack": ["Python", "Pandas", "Matplotlib"],
     "team": ["Daniel", "Tom"],
+    "tags": ["reporting", "intern"],
     "links": [],
     "startDate": "2026-10-01",
     "endDate": null,

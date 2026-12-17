@@ -10,6 +10,49 @@
     "type": { "enum": ["software", "data-science", "research", "design", "other"] },
     "status": { "enum": ["idea", "submitted", "approved", "deferred", "rejected", "planning", "active", "paused", "done", "archived"] },
     "goalIds": { "type": "array", "items": { "type": "string" } },
+    "projectLeadId": { "type": ["string", "null"] },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["personId", "role"],
+        "properties": {
+          "personId": { "type": "string" },
+          "role": { "type": "string" },
+          "allocationPct": { "type": "integer", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+    "affectedAreas": { "type": "array", "items": { "type": "string" } },
+    "budgets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "year": { "type": "integer" },
+          "planned": { "type": ["number", "null"] },
+          "actual": { "type": ["number", "null"] },
+          "forecast": { "type": ["number", "null"] }
+        }
+      }
+    },
+    "istStand": { "type": ["string", "null"] },
+    "zielstellung": { "type": ["string", "null"] },
+    "zielTermin": { "type": ["string", "null"], "format": "date" },
+    "statusReports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "istStand": { "type": "string" },
+          "zielstellung": { "type": "string" },
+          "zielTermin": { "type": ["string", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "author": { "type": "string" }
+        }
+      }
+    },
+    "pairwiseRank": { "type": ["integer", "null"] },
     "programId": { "type": ["string", "null"] },
     "sponsor": { "type": ["string", "null"] },
     "businessCase": {

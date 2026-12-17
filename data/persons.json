@@ -1,0 +1,38 @@
+[
+  {
+    "id": "pers-001",
+    "name": "Daniel Haas",
+    "email": "daniel@example.com",
+    "role": "Projektleiter",
+    "department": "IT",
+    "weeklyHours": 40,
+    "availabilityPct": 80
+  },
+  {
+    "id": "pers-002",
+    "name": "Anna Schmidt",
+    "email": "anna@example.com",
+    "role": "Entwicklerin",
+    "department": "IT",
+    "weeklyHours": 40,
+    "availabilityPct": 100
+  },
+  {
+    "id": "pers-003",
+    "name": "Lisa Weber",
+    "email": "lisa@example.com",
+    "role": "Designerin",
+    "department": "Marketing",
+    "weeklyHours": 32,
+    "availabilityPct": 90
+  },
+  {
+    "id": "pers-004",
+    "name": "Tom Becker",
+    "email": "tom@example.com",
+    "role": "Data Scientist",
+    "department": "IT",
+    "weeklyHours": 40,
+    "availabilityPct": 60
+  }
+]

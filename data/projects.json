@@ -8,9 +8,31 @@
     "goalIds": ["goal-003"],
     "programId": "prog-001",
     "sponsor": "Geschäftsführung",
+    "projectLeadId": "pers-001",
+    "assignments": [
+      { "personId": "pers-001", "role": "Projektleiter", "allocationPct": 40 },
+      { "personId": "pers-002", "role": "Entwicklerin", "allocationPct": 30 }
+    ],
+    "affectedAreas": ["dept-it"],
     "rag": "green",
     "budget": 50000,
     "costActual": 12000,
+    "budgets": [
+      { "year": 2026, "planned": 20000, "actual": 12000, "forecast": 20000 },
+      { "year": 2027, "planned": 30000, "actual": 0, "forecast": 32000 }
+    ],
+    "istStand": "Grundgerüst und PPM-Features sind live. Dashboard, Anträge und Cockpit funktionieren.",
+    "zielstellung": "Alle 37 Backlog-Epics produktiv nutzbar, inkl. Kapazitätsplanung und Risikomatrix.",
+    "zielTermin": "2027-03-31",
+    "statusReports": [
+      {
+        "istStand": "Grundgerüst steht, PPM-Features in Umsetzung.",
+        "zielstellung": "MVP mit allen Must-haves live.",
+        "zielTermin": "2027-01-31",
+        "createdAt": "2026-12-18T09:30:00Z",
+        "author": "Daniel Haas"
+      }
+    ],
     "milestones": [
       { "title": "Grundgerüst fertig", "dueDate": "2026-12-20", "done": true },
       { "title": "PPM-Features live", "dueDate": "2027-01-31", "done": false }

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "gl-001",
+    "term": "RAG",
+    "definition": "Red/Amber/Green – Ampelbewertung des Projektstatus: Grün = im Plan, Gelb = gefährdet, Rot = akut gefährdet/kritisch.",
+    "category": "Steuerung",
+    "relatedTerms": ["Statusampel", "Eskalation"]
+  },
+  {
+    "id": "gl-002",
+    "term": "Nutzwertanalyse",
+    "definition": "Bewertungsverfahren, bei dem Alternativen anhand gewichteter Kriterien mit Teilnutzenfunktionen bewertet werden. Ergebnis ist ein Nutzwert (z. B. 0–100 Punkte) pro Alternative.",
+    "category": "Priorisierung",
+    "relatedTerms": ["Paarweiser Vergleich", "Scoring"]
+  },
+  {
+    "id": "gl-003",
+    "term": "Business Case",
+    "definition": "Begründete Darstellung von Nutzen, Kosten, Risiken und Alternativen eines Projekts als Entscheidungsgrundlage für die Bewilligung.",
+    "category": "Antragswesen",
+    "relatedTerms": ["Projektantrag", "Bewilligung"]
+  },
+  {
+    "id": "gl-004",
+    "term": "Paarweiser Vergleich",
+    "definition": "Priorisierung durch paarweisen Vergleich von Alternativen (A besser als B?). Aus den Vergleichen wird eine Rangfolge aggregiert; zyklische Präferenzen werden erkannt.",
+    "category": "Priorisierung",
+    "relatedTerms": ["Nutzwertanalyse"]
+  },
+  {
+    "id": "gl-005",
+    "term": "Kapazität",
+    "definition": "Verfügbare Arbeitszeit einer Person (Wochenstunden × Verfügbarkeit) abzüglich der auf Projekte allokierten Anteile.",
+    "category": "Ressourcen",
+    "relatedTerms": ["Auslastung", "Allokation"]
+  }
+]

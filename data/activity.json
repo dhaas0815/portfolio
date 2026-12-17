@@ -1,0 +1,10 @@
+[
+  {
+    "id": "act-001",
+    "action": "created",
+    "projectId": "proj-001",
+    "projectTitle": "Portfolio Tool",
+    "author": "Daniel",
+    "timestamp": "2026-12-17T12:00:00Z"
+  }
+]

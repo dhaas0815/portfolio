@@ -1,0 +1,26 @@
+[
+  {
+    "id": "goal-001",
+    "title": "Digitalisierung der Kundenprozesse",
+    "description": "Alle kundenberührenden Prozesse bis Ende 2027 digital abbilden, um Bearbeitungszeiten um 40 % zu senken.",
+    "timeframe": "2027",
+    "owner": "Geschäftsführung",
+    "status": "active"
+  },
+  {
+    "id": "goal-002",
+    "title": "Umsatzwachstum 20 %",
+    "description": "Durch neue digitale Produkte und Marktzugänge 20 % Umsatzwachstum im Geschäftsjahr 2027.",
+    "timeframe": "2027",
+    "owner": "Vertrieb",
+    "status": "active"
+  },
+  {
+    "id": "goal-003",
+    "title": "Wissensmanagement etablieren",
+    "description": "Projektübergreifende Wissensbasis aufbauen, damit Lessons Learned systematisch wiederverwendet werden.",
+    "timeframe": "2026",
+    "owner": "PMO",
+    "status": "active"
+  }
+]

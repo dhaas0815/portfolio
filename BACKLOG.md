@@ -189,9 +189,542 @@
 
 ---
 
+---
+
+## Epic 7: Persistenz via GitHub API
+
+### US-7.1: Direktes Speichern in data/projects.json im Repo
+**Als** Benutzer **möchte ich** Projekt-Änderungen direkt ins GitHub-Repository committen lassen, **damit** kein manueller JSON-Download und kein manuelles Einchecken nötig ist.
+
+**Definition of Done:**
+- Nach dem Speichern wird `data/projects.json` via GitHub Contents API (PUT) aktualisiert
+- Commit-Message enthält Projekt-Titel und Aktion (created/updated/deleted)
+- Erfolg und Fehler werden als Toast angezeigt
+
+**Akzeptanzkriterien:**
+- [ ] Änderung speichern → Commit erscheint im Repo unter `data/projects.json`
+- [ ] Bei API-Fehler (z. B. fehlendes Token) → klarer Fehler-Toast, Fallback auf JSON-Download
+- [ ] Gleichzeitige Änderungen (409 Conflict) werden erkannt und gemeldet
+
+**Tests:**
+- Manuell: Projekt anlegen → GitHub-Repo prüfen, Commit vorhanden
+- Fehlertest: Ungültiges Token → Fehlermeldung, kein Absturz
+
+---
+
+## Epic 8: Authentifizierung & Schreibschutz
+
+### US-8.1: GitHub-OAuth / Token-basierter Schreibzugriff
+**Als** Administrator **möchte ich** steuern, wer Projekte bearbeiten darf, **damit** nicht jeder Besucher Änderungen speichern kann.
+
+**Definition of Done:**
+- Login-Button mit GitHub OAuth (Device Flow oder Personal Access Token)
+- Schreibaktionen (Anlegen/Bearbeiten/Löschen) nur mit gültigem Token möglich
+- Lesemodus bleibt für alle offen
+
+**Akzeptanzkriterien:**
+- [ ] Nicht eingeloggter Benutzer sieht Projekte, aber Editor-Buttons sind deaktiviert/versteckt
+- [ ] Login mit Token → Schreibzugriff freigeschaltet, Token wird sicher im Session-Storage gehalten (nie im Repo)
+- [ ] Logout entfernt Token und sperrt Schreibzugriff
+
+**Tests:**
+- Manuell: Ohne Login bearbeiten versuchen → blockiert; mit Login → möglich
+- Sicherheit: Token darf nicht in `config.json`, `projects.json` oder Commits landen
+
+---
+
+## Epic 9: Activity Feed / Audit Log
+
+### US-9.1: Änderungshistorie sichtbar machen
+**Als** Team-Mitglied **möchte ich** sehen, wer wann welches Projekt geändert hat, **damit** ich den Überblick behalte.
+
+**Definition of Done:**
+- `data/activity.json` protokolliert jede Änderung (Zeitstempel, Projekt-ID, Aktion, Autor)
+- Eigene Feed-Ansicht unter `#/activity`
+- Anzeige in der Projekt-Detailansicht (letzte 5 Änderungen)
+
+**Akzeptanzkriterien:**
+- [ ] Jede CRUD-Aktion erzeugt einen Eintrag in `activity.json`
+- [ ] Feed zeigt neueste Änderungen zuerst
+- [ ] Detailansicht zeigt letzte Änderungen zum Projekt
+
+**Tests:**
+- Manuell: Projekt anlegen, bearbeiten, löschen → Feed-Einträge prüfen
+
+---
+
+## Epic 10: JSON-Schema-Validierung
+
+### US-10.1: Datenqualität für projects.json sicherstellen
+**Als** Entwickler **möchte ich** sicherstellen, dass `projects.json` immer einem definierten Schema entspricht, **damit** die App keine kaputten Daten lädt.
+
+**Definition of Done:**
+- `schema/project.schema.json` definiert Pflichtfelder, Typen, Enums
+- Validierung beim Laden der App (Fehleranzeige bei Schema-Verstoß)
+- Validierung vor dem Speichern im Editor
+
+**Akzeptanzkriterien:**
+- [ ] Ungültige `projects.json` (z. B. fehlendes Pflichtfeld) → Warnung beim App-Start
+- [ ] Editor verhindert Speichern bei Schema-Verstoß
+
+**Tests:**
+- Manuell: `projects.json` mit fehlendem Feld laden → Warnung
+- Validierung gegen Schema mit `ajv` oder manuell prüfen
+
+---
+
+## Epic 11: GitHub Pages Deployment
+
+### US-11.1: Live-Deployment auf GitHub Pages
+**Als** Benutzer **möchte ich** das Tool unter einer öffentlichen URL erreichen, **damit** ich es teilen und überall nutzen kann.
+
+**Definition of Done:**
+- GitHub Pages ist für das Repo aktiviert (Branch `main`, Root-Verzeichnis)
+- Seite erreichbar unter `https://dhaas0815.github.io/portfolio/`
+- Dokumentation im README, wie man lokal startet und deployt
+
+**Akzeptanzkriterien:**
+- [ ] `https://dhaas0815.github.io/portfolio/` lädt die App korrekt
+- [ ] Alle Routen funktionieren auf GitHub Pages (Hash-Routing, keine Server-Abhängigkeit)
+
+**Tests:**
+- Manuell: URL aufrufen, alle Ansichten durchklicken
+
+---
+
+## Epic 12: Timeline / Gantt-Ansicht
+
+### US-12.1: Projekte auf einer Zeitleiste
+**Als** Benutzer **möchte ich** alle Projekte mit Start- und Enddatum auf einer Zeitleiste sehen, **damit** ich Projektphasen und Überschneidungen erkenne.
+
+**Definition of Done:**
+- Neue Ansicht `#/timeline` mit horizontaler Zeitleiste (Monate/Quartale)
+- Projekte als Balken zwischen startDate und endDate (bzw. "heute" bei aktiv)
+- Farbcodierung nach Status
+
+**Akzeptanzkriterien:**
+- [ ] Projekte mit Datum erscheinen als Balken an richtiger Position
+- [ ] Projekt ohne Datum wird separat aufgeführt
+- [ ] Klick auf Balken öffnet Detailansicht
+- [ ] Zoom/Stufen: Monats- und Quartalsansicht umschaltbar
+
+**Tests:**
+- Manuell: Projekte mit verschiedenen Zeiträumen anlegen, Timeline prüfen
+
+---
+
+## Epic 13: Erweitertes Reporting
+
+### US-13.1: Kennzahlen & Report-Export
+**Als** Benutzer **möchte ich** Kennzahlen wie durchschnittliche Projektdauer und Velocity sehen und Reports exportieren, **damit** ich Fortschritt dokumentieren kann.
+
+**Definition of Done:**
+- Reporting-Seite `#/reports` mit: Ø Projektdauer (done), Projekte pro Quartal, Status-Verteilung über Zeit
+- Export als druckbares HTML / PDF (window.print)
+
+**Akzeptanzkriterien:**
+- [ ] Ø Projektdauer wird korrekt aus startDate/endDate berechnet
+- [ ] Report-Ansicht ist druckoptimiert (Print-CSS)
+- [ ] Export-Button öffnet Druckdialog
+
+**Tests:**
+- Manuell: Kennzahlen mit bekannten Daten gegenrechnen
+
+---
+
+## Epic 14: Tags
+
+### US-14.1: Flexible Verschlagwortung
+**Als** Benutzer **möchte ich** Projekten freie Tags zuweisen, **damit** ich projektübergreifend nach Themen filtern kann (z. B. „KI", „Kunde-X").
+
+**Definition of Done:**
+- `tags`-Array zusätzlich zu type/status im Datenmodell
+- Tag-Eingabe im Editor (Chips/ kommagetrennt)
+- Tag-Filter in Projektliste und Dashboard
+- Tag-Wolke auf Dashboard
+
+**Akzeptanzkriterien:**
+- [ ] Tags werden im Editor erfasst und gespeichert
+- [ ] Filter nach Tag zeigt nur passende Projekte
+- [ ] Tag-Wolke zeigt Häufigkeiten
+
+**Tests:**
+- Manuell: Tags vergeben, filtern, Tag-Wolke prüfen
+
+---
+
+## Epic 15: Anhänge pro Projekt
+
+### US-15.1: Bilder & Dokumente an Projekte anhängen
+**Als** Benutzer **möchte ich** Screenshots oder Logos an Projekte anhängen, **damit** ich Projekte visuell darstellen kann.
+
+**Definition of Done:**
+- `attachments`-Array im Datenmodell: `{ label, url }` (externe URLs) oder Base64 für kleine Bilder
+- Upload-Feld im Editor (Datei → Base64) + URL-Feld
+- Galerie-Ansicht in der Detailseite
+
+**Akzeptanzkriterien:**
+- [ ] Anhang hinzufügen → erscheint in Detailansicht
+- [ ] Klick auf Bild öffnet Vollbild/neuen Tab
+- [ ] Anhänge werden in `projects.json` gespeichert
+
+**Tests:**
+- Manuell: Bild hochladen (kleines PNG), URL anhängen, Detailansicht prüfen
+
+---
+
+## Epic 16: Dark Mode
+
+### US-16.1: Theme-Umschaltung Hell/Dunkel
+**Als** Benutzer **möchte ich** zwischen hellem und dunklem Modus wechseln, **damit** die App augenfreundlich ist.
+
+**Definition of Done:**
+- Toggle-Button im Header (Sonne/Mond)
+- Dunkles Farbschema als zweiter Satz CSS Custom Properties (`[data-theme="dark"]`)
+- Umschaltung wird in `localStorage` persistiert
+- Respektiert `prefers-color-scheme` als Standard
+
+**Akzeptanzkriterien:**
+- [ ] Toggle wechselt sofort das gesamte Farbschema
+- [ ] Neuladen behält die gewählte Einstellung bei
+- [ ] Erstbesuch ohne Präferenz nutzt System-Einstellung
+
+**Tests:**
+- Manuell: Toggle klicken, neu laden, Präferenz prüfen
+
+---
+
+## Epic 17: Kommentare / Notizen pro Projekt
+
+### US-17.1: Chronologischer Projekt-Verlauf
+**Als** Team-Mitglied **möchte ich** Notizen zu einem Projekt hinzufügen, **damit** Entscheidungen und Fortschritte dokumentiert sind.
+
+**Definition of Done:**
+- `notes`-Array im Projekt: `{ text, author, createdAt }`
+- Notiz-Feld in der Detailansicht (Hinzufügen + Liste)
+- Autor aus Authentifizierung (Epic 8) oder manuell
+
+**Akzeptanzkriterien:**
+- [ ] Notiz hinzufügen → erscheint sofort in der Liste
+- [ ] Notizen sind chronologisch sortiert (neueste zuerst)
+- [ ] Autor und Zeitstempel werden angezeigt
+
+**Tests:**
+- Manuell: Mehrere Notizen hinzufügen, Reihenfolge prüfen
+
+---
+
+## Epic 18: PWA / Offline-Fähigkeit
+
+### US-18.1: Installierbare App mit Offline-Nutzung
+**Als** Benutzer **möchte ich** das Tool als App installieren und offline nutzen, **damit** ich auch ohne Netzwerk arbeiten kann.
+
+**Definition of Done:**
+- `manifest.json` mit Name, Icons, Theme-Color
+- Service Worker cached `index.html`, `css/theme.css`, `js/app.js`, `config.json`, `data/projects.json`
+- App ist installierbar (Add to Home Screen)
+- Offline: Gelesene Daten verfügbar, Schreiben erfordert Netzwerk (mit entsprechendem Hinweis)
+
+**Akzeptanzkriterien:**
+- [ ] Chrome/Edge zeigt „Installieren" an
+- [ ] Flugmodus: App lädt und zeigt Daten
+- [ ] Schreibversuch offline → klarer Hinweis „Offline – Speichern nicht möglich"
+
+**Tests:**
+- Manuell: DevTools → Application → Service Workers prüfen; Offline-Modus testen
+
+---
+
+## Epic 19: Mehrsprachigkeit (i18n)
+
+### US-19.1: Deutsch & Englisch
+**Als** Benutzer **möchte ich** die Sprache der Oberfläche umschalten können, **damit** internationale Team-Mitglieder die App auf Englisch nutzen können.
+
+**Definition of Done:**
+- `i18n/de.json` und `i18n/en.json` mit allen UI-Strings
+- Sprachumschalter im Header (DE/EN)
+- Auswahl wird in `localStorage` persistiert, Default aus `navigator.language`
+
+**Akzeptanzkriterien:**
+- [ ] Umschalten auf EN ändert alle sichtbaren Texte sofort
+- [ ] Neuladen behält Sprachwahl
+- [ ] Fehlende Übersetzung fällt auf Deutsch zurück
+
+**Tests:**
+- Manuell: Zwischen DE/EN wechseln, alle Ansichten prüfen
+
+---
+
+## Epic 20: Barrierefreiheit (a11y)
+
+### US-20.1: WCAG-konforme Bedienung
+**Als** Benutzer mit Einschränkungen **möchte ich** das Tool vollständig per Tastatur und Screenreader bedienen können, **damit** es für alle zugänglich ist.
+
+**Definition of Done:**
+- Alle interaktiven Elemente per Tab erreichbar, Fokus sichtbar
+- ARIA-Labels für Navigation, Formulare, Toasts
+- Farbkontraste entsprechen WCAG AA (4.5:1)
+- Skip-Link zum Hauptinhalt
+
+**Akzeptanzkriterien:**
+- [ ] Komplette Bedienung nur mit Tastatur möglich
+- [ ] Lighthouse Accessibility Score ≥ 90
+- [ ] Screenreader liest alle wichtigen Inhalte korrekt
+
+**Tests:**
+- Manuell: Tab-Navigation durch alle Ansichten; Lighthouse-Audit; axe DevTools
+
+---
+
+## Epic 21: Duplikat-Erkennung
+
+### US-21.1: Doppelte Projekte vermeiden
+**Als** Benutzer **möchte ich** gewarnt werden, wenn ich ein Projekt mit gleichem Titel oder Link anlege, **damit** keine Duplikate entstehen.
+
+**Definition of Done:**
+- Beim Speichern im Editor: Prüfung auf gleichen Titel (case-insensitive) oder gleiche Link-URL
+- Warnhinweis mit Verweis auf bestehendes Projekt, aber Speichern trotzdem möglich
+
+**Akzeptanzkriterien:**
+- [ ] Gleicher Titel → Warnung vor dem Speichern
+- [ ] Gleiche Link-URL → Warnung vor dem Speichern
+- [ ] Trotz Warnung kann gespeichert werden (kein harte Blockade)
+
+**Tests:**
+- Manuell: Projekt mit bekanntem Titel anlegen → Warnung erscheint
+
+---
+
+## Teil 2: Projektportfolio-Management (PPM) – Lückenanalyse & Erweiterung
+
+### Evaluate: Abdeckung der sechs PPM-Bereiche durch den aktuellen Stand (Epics 1–21)
+
+| PPM-Bereich | Gedeckt durch | Lücke |
+|---|---|---|
+| 1. Definition von Projekten/Programmen zur Umsetzung von Organisationszielen | – (nur Projektliste) | Keine Organisationsziele, keine Programm-Ebene, kein Strategy-Alignment |
+| 2. Beurteilung von beantragten Projekten | – (Status „Idee") | Kein Antragsformular, kein Business Case, kein Scoring/Priorisierung |
+| 3. Bewilligung, Zurückstellung, Ablehnung von Anträgen | – (Status-Feld) | Kein Entscheidungs-Workflow, keine Gremien, keine Entscheidungshistorie |
+| 4. Laufende Überwachung aus Auftraggeber-Sicht | Epic 4 (Dashboard), Epic 12 (Timeline) | Kein RAG-Cockpit, keine Meilensteine, kein Budget-Ist, keine Eskalation |
+| 5. Übergreifendes Projekt- & Qualitätsmanagement | Epic 10 (Schema), Epic 9 (Audit) | Keine Meilensteine, keine Risiken, keine QM-Metriken, kein Ressourcenmanagement, keine Templates |
+| 6. Projektübergreifendes Informations- & Wissensmanagement | Epic 17 (Notizen pro Projekt) | Kein zentrales Wiki, keine Lessons Learned, keine Best Practices, keine globale Suche |
+
+### Neue Epics (22–27)
+
+---
+
+## Epic 22: Strategische Ziele & Programm-Management
+
+### US-22.1: Organisationsziele verwalten
+**Als** Portfolio-Manager **möchte ich** übergeordnete Organisationsziele (z. B. OKRs) erfassen, **damit** Projekte und Programme daran ausgerichtet werden können.
+
+**Definition of Done:**
+- `data/goals.json` mit Zielen: `{ id, title, description, timeframe, owner, status }`
+- CRUD-Ansicht unter `#/goals`
+- Verknüpfung: Projekte/Programme referenzieren Ziel-IDs (`goalIds`)
+
+**Akzeptanzkriterien:**
+- [ ] Ziel anlegen/bearbeiten/löschen unter `#/goals`
+- [ ] Projekt kann einem oder mehreren Zielen zugeordnet werden
+- [ ] Dashboard zeigt Abdeckung: Anteil Projekte pro Ziel
+
+**Tests:**
+- Manuell: Ziel anlegen, Projekt verknüpfen, Dashboard-Abdeckung prüfen
+
+### US-22.2: Programm-Ebene über Projekten
+**Als** Portfolio-Manager **möchte ich** mehrere Projekte zu Programmen gruppieren, **damit** ich strategische Initiativen als Ganzes steuern kann.
+
+**Definition of Done:**
+- `program`-Feld oder separate `data/programs.json` mit `{ id, title, goalIds, projectIds, status, budget }`
+- Programm-Detailansicht mit aggregierten Kennzahlen (Status-Mix, Gesamtbudget, Timeline-Spanne)
+- Dashboard-Kachel „Programme"
+
+**Akzeptanzkriterien:**
+- [ ] Programm anlegen und Projekte zuordnen
+- [ ] Programm-Detail zeigt aggregierte Werte aller enthaltenen Projekte
+- [ ] Strategy-Alignment-Score: Anteil der Programm-Budgets pro Organisationsziel
+
+**Tests:**
+- Manuell: Programm mit 3 Projekten anlegen, Aggregation gegenrechnen
+
+---
+
+## Epic 23: Projektantrag & Business Case (Beurteilung)
+
+### US-23.1: Erweiterter Antrags-Workflow
+**Als** Antragsteller **möchte ich** einen Projektantrag mit Business Case stellen, **damit** das Projekt fundiert beurteilt werden kann.
+
+**Definition of Done:**
+- Antragsformular (erweitert um): erwarteter Nutzen (qualitativ/quantitativ), geschätzte Kosten, Laufzeit, Risiken, Alternativen, Ziel-Bezug
+- Neuer Status `submitted` („beantragt") vor der Beurteilung
+- Anträge landen in einer Antrags-Inbox (`#/requests`)
+
+**Akzeptanzkriterien:**
+- [ ] Antrag mit Business-Case-Feldern absenden → Status `submitted`, erscheint in Antrags-Inbox
+- [ ] Pflichtfelder: Titel, Nutzen, Ziel-Bezug, geschätzte Kosten
+
+**Tests:**
+- Manuell: Antrag absenden, Inbox prüfen; Pflichtfeld-Validierung testen
+
+### US-23.2: Gewichtetes Scoring-Modell
+**Als** Beurteiler **möchte ich** Anträge anhand gewichteter Kriterien bewerten, **damit** die Priorisierung nachvollziehbar ist.
+
+**Definition of Done:**
+- Kriterienkatalog in `config.json` oder `data/criteria.json`: z. B. Strategischer Nutzen (40 %), ROI (30 %), Risiko (20 %), Ressourcen (10 %)
+- Scoring-UI in der Antrags-Detailansicht: Bewertung 1–5 pro Kriterium, gewichteter Gesamtscore automatisch berechnet
+- Sortierung der Antrags-Inbox nach Score
+
+**Akzeptanzkriterien:**
+- [ ] Score wird korrekt gewichtet berechnet (manuell nachrechenbar)
+- [ ] Inbox sortierbar nach Score, Nutzen, Datum
+- [ ] Gewichtungen änderbar ohne Code-Änderung
+
+**Tests:**
+- Manuell: Beispiel-Scoring mit bekannten Gewichten gegenrechnen
+
+---
+
+## Epic 24: Bewilligungs-Workflow (Entscheidungen)
+
+### US-24.1: Entscheidungs-Workflow mit Gremium
+**Als** Mitglied des Bewilligungsgremiums **möchte ich** Anträge bewilligen, zurückstellen oder ablehnen, **damit** der Prozess dokumentiert und transparent ist.
+
+**Definition of Done:**
+- Aktionen in der Antrags-Detailansicht: „Bewilligen", „Zurückstellen", „Ablehnen" (mit Pflicht-Begründung)
+- Neuer Status: `approved`, `deferred`, `rejected` (+ Zeitstempel, Gremium, Begründung)
+- Entscheidungshistorie pro Projekt in der Detailansicht und im Activity Feed
+- Zurückgestellte Anträge erscheinen in eigener Inbox-Reiter mit Wiedervorlage-Datum
+
+**Akzeptanzkriterien:**
+- [ ] Bewilligen → Status `approved`, Projekt erscheint in Projektliste als `planning`
+- [ ] Zurückstellen mit Datum → Reiter „Zurückgestellt"
+- [ ] Ablehnen mit Begründung → Status `rejected`, Historie sichtbar
+- [ ] Jede Entscheidung erzeugt Activity-Eintrag
+
+**Tests:**
+- Manuell: Antrag durch alle drei Entscheidungen spielen; Historie und Feed prüfen
+
+---
+
+## Epic 25: Auftraggeber-Cockpit (laufende Überwachung)
+
+### US-25.1: RAG-Ampel & Meilensteine pro Projekt
+**Als** Auftraggeber **möchte ich** meine Projekte per Ampel (Rot/Gelb/Grün) und Meilenstein-Fortschritt überwachen, **damit** ich früh eingreifen kann.
+
+**Definition of Done:**
+- Felder im Projekt: `rag` (red/amber/green), `milestones`: `[{ title, dueDate, done }]`, `budget` & `costActual`
+- Cockpit-Ansicht `#/sponsor` (gefiltert auf eigene Projekte als Sponsor)
+- Ampel-Übersicht auf dem Dashboard
+
+**Akzeptanzkriterien:**
+- [ ] RAG-Status wird in Liste, Detail und Cockpit konsistent angezeigt
+- [ ] Meilenstein-Fortschritt als Fortschrittsbalken
+- [ ] Budget vs. Ist als Kennzahl mit Abweichungsanzeige
+
+**Tests:**
+- Manuell: Meilensteine abhaken, Fortschritt prüfen; Budget-Abweichung gegenrechnen
+
+### US-25.2: Eskalationen & Statusbericht
+**Als** Auftraggeber **möchte ich** Eskalationen erfassen und regelmäßige Statusberichte dokumentieren, **damit** Probleme nachvollziehbar eskaliert werden.
+
+**Definition of Done:**
+- `escalations`-Array: `{ title, level (1-3), status (open/resolved), createdAt, resolvedAt }`
+- Statusbericht-Notizen mit Typ „Statusbericht" (Unterscheidung zu normalen Notizen)
+- Cockpit zeigt offene Eskalationen hervorgehoben
+
+**Akzeptanzkriterien:**
+- [ ] Eskalation anlegen/lösen; Level wird visuell kodiert
+- [ ] Offene Eskalationen erscheinen oben im Cockpit
+
+**Tests:**
+- Manuell: Eskalation Level 3 anlegen, Cockpit-Anzeige prüfen
+
+---
+
+## Epic 26: Übergreifendes Projekt- & Qualitätsmanagement
+
+### US-26.1: Meilenstein- & Risikoregister projektübergreifend
+**Als** PMO **möchte ich** alle Meilensteine und Risiken über alle Projekte zentral sehen, **damit** ich steuernd eingreifen kann.
+
+**Definition of Done:**
+- Zentrale Ansichten: `#/milestones` (alle Meilensteine, filterbar nach Projekt/Datum), `#/risks` (Risikoregister mit Eintrittswahrscheinlichkeit × Auswirkung = Score)
+- Risikofelder im Projekt: `risks`: `[{ title, probability (1-5), impact (1-5), mitigation, owner }]`
+
+**Akzeptanzkriterien:**
+- [ ] Risikoscore = probability × impact wird berechnet und farblich kodiert
+- [ ] Überfällige Meilensteine werden hervorgehoben
+
+**Tests:**
+- Manuell: Risiko 4×5=20 anlegen, Score/Farbe prüfen
+
+### US-26.2: Ressourcen- & Qualitätsmanagement
+**Als** PMO **möchte ich** Team-Auslastung und Qualitätsmetriken projektübergreifend bewerten, **damit** Überlastung und Qualitätsprobleme früh sichtbar sind.
+
+**Definition of Done:**
+- Ressource-View: Auslastung pro Team-Mitglied (Anzahl aktiver Projekte, optional mit Anteil %)
+- Qualitätsfelder pro Projekt: `quality`: `{ testCoverage, openDefects, reviewScore }`
+- QM-Dashboard mit Aggregation über alle Projekte
+
+**Akzeptanzkriterien:**
+- [ ] Team-Mitglied mit 5 aktiven Projekten wird als „hoch ausgelastet" markiert
+- [ ] QM-Dashboard zeigt Ø Testabdeckung und offene Defekte gesamt
+
+**Tests:**
+- Manuell: Auslastung gegen Projektliste gegenprüfen
+
+### US-26.3: Projekt-Templates & Standards
+**Als** PMO **möchte ich** Standard-Templates für Projekttypen pflegen, **damit** neue Projekte konsistent aufgesetzt werden.
+
+**Definition of Done:**
+- `data/templates.json`: pro Typ (software, research, …) vorbefüllte Felder (Meilenstein-Set, Standard-Risiken, Tech-Stack-Vorschläge)
+- „Aus Template erstellen" im Antrags-/Projektformular
+
+**Akzeptanzkriterien:**
+- [ ] Neues Projekt aus Template übernimmt vorbefüllte Meilensteine/Risiken
+- [ ] Template änderbar ohne Code-Änderung
+
+**Tests:**
+- Manuell: Template software anwenden, Felder prüfen
+
+---
+
+## Epic 27: Projektübergreifendes Wissensmanagement
+
+### US-27.1: Zentrales Wissens-Wiki
+**Als** Team-Mitglied **möchte ich** projektübergreifend Artikel (Best Practices, Lessons Learned, How-Tos) pflegen und durchsuchen, **damit** Wissen nicht in einzelnen Projekten versickert.
+
+**Definition of Done:**
+- `data/knowledge.json`: `{ id, title, body (Markdown), category, tags, projectId (optional, Quelle), author, createdAt, updatedAt }`
+- Ansichten: `#/knowledge` (Liste mit Suche/Filter nach Kategorie/Tag), `#/knowledge/:id` (Artikel)
+- Verknüpfung: Artikel können aus Projekt-Notizen heraus erstellt werden („Als Wiki-Artikel veröffentlichen")
+
+**Akzeptanzkriterien:**
+- [ ] Artikel anlegen/bearbeiten mit Kategorie (Best Practice / Lesson Learned / How-To)
+- [ ] Volltextsuche über Titel + Body + Tags
+- [ ] Verknüpfung zum Ursprungsprojekt optional
+
+**Tests:**
+- Manuell: Artikel anlegen, suchen, verknüpfen
+
+### US-27.2: Lessons Learned & projektübergreifende Suche
+**Als** Portfolio-Manager **möchte ich** Lessons Learned markieren und über Projekte hinweg nach Wissen suchen können, **damit** Erkenntnisse wiederverwendet werden.
+
+**Definition of Done:**
+- Kategorie „Lesson Learned" mit Pflichtfeld „Ursprüngliches Projekt"
+- Globale Suche (in Knowledge + Projekten + Notizen) unter `#/search?q=…`
+- Dashboard-Kachel „Wissensbasis" mit Anzahl Artikel und neuesten Einträgen
+
+**Akzeptanzkriterien:**
+- [ ] Globale Suche findet Treffer in Projekten, Notizen und Wiki
+- [ ] Dashboard zeigt neueste 3 Wiki-Artikel
+
+**Tests:**
+- Manuell: Suchbegriff eingeben, der in Notiz und Wiki vorkommt → beide Treffer
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
-- Kein Backend / keine Datenbank
-- Kein Login / Authentifizierung
+- Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)
 - Kein CI/CD-Pipeline-Monitoring (Corporate Identity, nicht Continuous Integration)
-- Kein Server-seitiges Rendering
+- Kein Auto-Import von GitHub-Repositories als Projekte
+- Kein server-seitiges Rendering

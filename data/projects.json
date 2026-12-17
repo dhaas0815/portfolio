@@ -1,0 +1,123 @@
+[
+  {
+    "id": "proj-001",
+    "title": "Portfolio Tool",
+    "description": "**Interaktives Projektportfolio** zur Verwaltung aller laufenden und abgeschlossenen Projekte.\n\n- Theming-System für Corporate Identity\n- Dashboard mit Statistiken\n- Filterbare Projektliste",
+    "type": "software",
+    "status": "active",
+    "goalIds": ["goal-003"],
+    "programId": "prog-001",
+    "sponsor": "Geschäftsführung",
+    "rag": "green",
+    "budget": 50000,
+    "costActual": 12000,
+    "milestones": [
+      { "title": "Grundgerüst fertig", "dueDate": "2026-12-20", "done": true },
+      { "title": "PPM-Features live", "dueDate": "2027-01-31", "done": false }
+    ],
+    "risks": [
+      { "title": "Token-Leak in statischer App", "probability": 2, "impact": 4, "mitigation": "Token nur in sessionStorage, nie committen", "owner": "Daniel" }
+    ],
+    "quality": { "testCoverage": 60, "openDefects": 2, "reviewScore": 4 },
+    "techStack": ["HTML5", "CSS3", "Vanilla JS"],
+    "team": ["Daniel"],
+    "tags": ["open-source", "intern"],
+    "notes": [
+      {
+        "id": "note-001",
+        "text": "Grundgerüst steht. Theming-System funktioniert mit CSS Custom Properties.",
+        "author": "Daniel",
+        "createdAt": "2026-12-18T09:30:00Z"
+      }
+    ],
+    "attachments": [
+      { "label": "Screenshot Dashboard", "url": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='%232563eb'/><text x='200' y='105' font-size='20' fill='white' text-anchor='middle'>Dashboard Preview</text></svg>" }
+    ],
+    "links": [
+      { "label": "Repository", "url": "https://github.com/dhaas0815/portfolio" }
+    ],
+    "startDate": "2026-12-17",
+    "endDate": null,
+    "createdAt": "2026-12-17T12:00:00Z",
+    "updatedAt": "2026-12-18T09:30:00Z"
+  },
+  {
+    "id": "proj-002",
+    "title": "Kunden-Dashboard",
+    "description": "Dashboard für einen Kunden mit **Echtzeit-Metriken** und Reporting.\n\n- Visualisierung von KPIs\n- Export als PDF",
+    "type": "software",
+    "status": "submitted",
+    "goalIds": ["goal-001", "goal-002"],
+    "programId": "prog-001",
+    "sponsor": "Vertrieb",
+    "businessCase": {
+      "benefit": "Echtzeit-Reporting spart 5 h/Woche Analysezeit, schnellere Entscheidungen für Kunden.",
+      "costEstimate": 120000,
+      "durationWeeks": 16,
+      "risks": ["Datenqualität der Quellsysteme", "Scope Creep bei KPI-Definition"],
+      "alternatives": ["Externes BI-Tool einkaufen", "Manuelle Reports beibehalten"]
+    },
+    "score": { "ratings": { "strategic": 5, "roi": 4, "risk": 3, "resources": 3 }, "total": 4.1 },
+    "techStack": ["React", "TypeScript", "D3.js"],
+    "team": ["Daniel", "Anna"],
+    "tags": ["kunde-x", "frontend"],
+    "links": [],
+    "startDate": "2027-01-15",
+    "endDate": null,
+    "createdAt": "2026-12-10T08:00:00Z",
+    "updatedAt": "2026-12-15T14:20:00Z"
+  },
+  {
+    "id": "proj-003",
+    "title": "ML-Pipeline Forschung",
+    "description": "Forschungsprojekt zu **Machine-Learning-Pipelines** für Textklassifikation.\n\n- Vergleich verschiedener Modelle\n- Publikation der Ergebnisse",
+    "type": "research",
+    "status": "idea",
+    "techStack": ["Python", "PyTorch", "scikit-learn"],
+    "team": ["Daniel"],
+    "tags": ["ki", "forschung"],
+    "links": [],
+    "startDate": null,
+    "endDate": null,
+    "createdAt": "2026-12-05T10:00:00Z",
+    "updatedAt": "2026-12-05T10:00:00Z"
+  },
+  {
+    "id": "proj-004",
+    "title": "Mobile App Redesign",
+    "description": "Komplettes **Redesign** der bestehenden Mobile App.\n\n- Neues UI-Konzept\n- Verbesserte UX-Flows",
+    "type": "design",
+    "status": "done",
+    "techStack": ["Figma", "Adobe XD"],
+    "team": ["Anna", "Daniel", "Lisa"],
+    "tags": ["ux", "mobile"],
+    "links": [],
+    "startDate": "2026-09-01",
+    "endDate": "2026-11-30",
+    "createdAt": "2026-08-20T09:00:00Z",
+    "updatedAt": "2026-11-30T18:00:00Z"
+  },
+  {
+    "id": "proj-005",
+    "title": "Datenanalyse Quartalsbericht",
+    "description": "Analyse der **Quartalsdaten** und Erstellung eines Berichts für das Management.",
+    "type": "data-science",
+    "status": "deferred",
+    "goalIds": ["goal-002"],
+    "decision": {
+      "status": "deferred",
+      "reason": "Budget für 2027 priorisiert für Digitalisierungsprogramm; Wiedervorlage Q2 2027.",
+      "decidedBy": "Bewilligungsgremium",
+      "decidedAt": "2026-12-15T10:00:00Z",
+      "deferUntil": "2027-04-01"
+    },
+    "techStack": ["Python", "Pandas", "Matplotlib"],
+    "team": ["Daniel", "Tom"],
+    "tags": ["reporting", "intern"],
+    "links": [],
+    "startDate": "2026-10-01",
+    "endDate": null,
+    "createdAt": "2026-09-25T11:00:00Z",
+    "updatedAt": "2026-12-01T16:45:00Z"
+  }
+]

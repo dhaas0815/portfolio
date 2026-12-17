@@ -1,0 +1,11 @@
+[
+  {
+    "id": "prog-001",
+    "title": "Digitalisierungsprogramm 2027",
+    "description": "Bündelt alle Projekte zur Digitalisierung der Kundenprozesse.",
+    "goalIds": ["goal-001"],
+    "projectIds": ["proj-001", "proj-002"],
+    "status": "active",
+    "budget": 500000
+  }
+]

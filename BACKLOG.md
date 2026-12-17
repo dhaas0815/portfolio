@@ -189,9 +189,315 @@
 
 ---
 
+---
+
+## Epic 7: Persistenz via GitHub API
+
+### US-7.1: Direktes Speichern in data/projects.json im Repo
+**Als** Benutzer **möchte ich** Projekt-Änderungen direkt ins GitHub-Repository committen lassen, **damit** kein manueller JSON-Download und kein manuelles Einchecken nötig ist.
+
+**Definition of Done:**
+- Nach dem Speichern wird `data/projects.json` via GitHub Contents API (PUT) aktualisiert
+- Commit-Message enthält Projekt-Titel und Aktion (created/updated/deleted)
+- Erfolg und Fehler werden als Toast angezeigt
+
+**Akzeptanzkriterien:**
+- [ ] Änderung speichern → Commit erscheint im Repo unter `data/projects.json`
+- [ ] Bei API-Fehler (z. B. fehlendes Token) → klarer Fehler-Toast, Fallback auf JSON-Download
+- [ ] Gleichzeitige Änderungen (409 Conflict) werden erkannt und gemeldet
+
+**Tests:**
+- Manuell: Projekt anlegen → GitHub-Repo prüfen, Commit vorhanden
+- Fehlertest: Ungültiges Token → Fehlermeldung, kein Absturz
+
+---
+
+## Epic 8: Authentifizierung & Schreibschutz
+
+### US-8.1: GitHub-OAuth / Token-basierter Schreibzugriff
+**Als** Administrator **möchte ich** steuern, wer Projekte bearbeiten darf, **damit** nicht jeder Besucher Änderungen speichern kann.
+
+**Definition of Done:**
+- Login-Button mit GitHub OAuth (Device Flow oder Personal Access Token)
+- Schreibaktionen (Anlegen/Bearbeiten/Löschen) nur mit gültigem Token möglich
+- Lesemodus bleibt für alle offen
+
+**Akzeptanzkriterien:**
+- [ ] Nicht eingeloggter Benutzer sieht Projekte, aber Editor-Buttons sind deaktiviert/versteckt
+- [ ] Login mit Token → Schreibzugriff freigeschaltet, Token wird sicher im Session-Storage gehalten (nie im Repo)
+- [ ] Logout entfernt Token und sperrt Schreibzugriff
+
+**Tests:**
+- Manuell: Ohne Login bearbeiten versuchen → blockiert; mit Login → möglich
+- Sicherheit: Token darf nicht in `config.json`, `projects.json` oder Commits landen
+
+---
+
+## Epic 9: Activity Feed / Audit Log
+
+### US-9.1: Änderungshistorie sichtbar machen
+**Als** Team-Mitglied **möchte ich** sehen, wer wann welches Projekt geändert hat, **damit** ich den Überblick behalte.
+
+**Definition of Done:**
+- `data/activity.json` protokolliert jede Änderung (Zeitstempel, Projekt-ID, Aktion, Autor)
+- Eigene Feed-Ansicht unter `#/activity`
+- Anzeige in der Projekt-Detailansicht (letzte 5 Änderungen)
+
+**Akzeptanzkriterien:**
+- [ ] Jede CRUD-Aktion erzeugt einen Eintrag in `activity.json`
+- [ ] Feed zeigt neueste Änderungen zuerst
+- [ ] Detailansicht zeigt letzte Änderungen zum Projekt
+
+**Tests:**
+- Manuell: Projekt anlegen, bearbeiten, löschen → Feed-Einträge prüfen
+
+---
+
+## Epic 10: JSON-Schema-Validierung
+
+### US-10.1: Datenqualität für projects.json sicherstellen
+**Als** Entwickler **möchte ich** sicherstellen, dass `projects.json` immer einem definierten Schema entspricht, **damit** die App keine kaputten Daten lädt.
+
+**Definition of Done:**
+- `schema/project.schema.json` definiert Pflichtfelder, Typen, Enums
+- Validierung beim Laden der App (Fehleranzeige bei Schema-Verstoß)
+- Validierung vor dem Speichern im Editor
+
+**Akzeptanzkriterien:**
+- [ ] Ungültige `projects.json` (z. B. fehlendes Pflichtfeld) → Warnung beim App-Start
+- [ ] Editor verhindert Speichern bei Schema-Verstoß
+
+**Tests:**
+- Manuell: `projects.json` mit fehlendem Feld laden → Warnung
+- Validierung gegen Schema mit `ajv` oder manuell prüfen
+
+---
+
+## Epic 11: GitHub Pages Deployment
+
+### US-11.1: Live-Deployment auf GitHub Pages
+**Als** Benutzer **möchte ich** das Tool unter einer öffentlichen URL erreichen, **damit** ich es teilen und überall nutzen kann.
+
+**Definition of Done:**
+- GitHub Pages ist für das Repo aktiviert (Branch `main`, Root-Verzeichnis)
+- Seite erreichbar unter `https://dhaas0815.github.io/portfolio/`
+- Dokumentation im README, wie man lokal startet und deployt
+
+**Akzeptanzkriterien:**
+- [ ] `https://dhaas0815.github.io/portfolio/` lädt die App korrekt
+- [ ] Alle Routen funktionieren auf GitHub Pages (Hash-Routing, keine Server-Abhängigkeit)
+
+**Tests:**
+- Manuell: URL aufrufen, alle Ansichten durchklicken
+
+---
+
+## Epic 12: Timeline / Gantt-Ansicht
+
+### US-12.1: Projekte auf einer Zeitleiste
+**Als** Benutzer **möchte ich** alle Projekte mit Start- und Enddatum auf einer Zeitleiste sehen, **damit** ich Projektphasen und Überschneidungen erkenne.
+
+**Definition of Done:**
+- Neue Ansicht `#/timeline` mit horizontaler Zeitleiste (Monate/Quartale)
+- Projekte als Balken zwischen startDate und endDate (bzw. "heute" bei aktiv)
+- Farbcodierung nach Status
+
+**Akzeptanzkriterien:**
+- [ ] Projekte mit Datum erscheinen als Balken an richtiger Position
+- [ ] Projekt ohne Datum wird separat aufgeführt
+- [ ] Klick auf Balken öffnet Detailansicht
+- [ ] Zoom/Stufen: Monats- und Quartalsansicht umschaltbar
+
+**Tests:**
+- Manuell: Projekte mit verschiedenen Zeiträumen anlegen, Timeline prüfen
+
+---
+
+## Epic 13: Erweitertes Reporting
+
+### US-13.1: Kennzahlen & Report-Export
+**Als** Benutzer **möchte ich** Kennzahlen wie durchschnittliche Projektdauer und Velocity sehen und Reports exportieren, **damit** ich Fortschritt dokumentieren kann.
+
+**Definition of Done:**
+- Reporting-Seite `#/reports` mit: Ø Projektdauer (done), Projekte pro Quartal, Status-Verteilung über Zeit
+- Export als druckbares HTML / PDF (window.print)
+
+**Akzeptanzkriterien:**
+- [ ] Ø Projektdauer wird korrekt aus startDate/endDate berechnet
+- [ ] Report-Ansicht ist druckoptimiert (Print-CSS)
+- [ ] Export-Button öffnet Druckdialog
+
+**Tests:**
+- Manuell: Kennzahlen mit bekannten Daten gegenrechnen
+
+---
+
+## Epic 14: Tags
+
+### US-14.1: Flexible Verschlagwortung
+**Als** Benutzer **möchte ich** Projekten freie Tags zuweisen, **damit** ich projektübergreifend nach Themen filtern kann (z. B. „KI", „Kunde-X").
+
+**Definition of Done:**
+- `tags`-Array zusätzlich zu type/status im Datenmodell
+- Tag-Eingabe im Editor (Chips/ kommagetrennt)
+- Tag-Filter in Projektliste und Dashboard
+- Tag-Wolke auf Dashboard
+
+**Akzeptanzkriterien:**
+- [ ] Tags werden im Editor erfasst und gespeichert
+- [ ] Filter nach Tag zeigt nur passende Projekte
+- [ ] Tag-Wolke zeigt Häufigkeiten
+
+**Tests:**
+- Manuell: Tags vergeben, filtern, Tag-Wolke prüfen
+
+---
+
+## Epic 15: Anhänge pro Projekt
+
+### US-15.1: Bilder & Dokumente an Projekte anhängen
+**Als** Benutzer **möchte ich** Screenshots oder Logos an Projekte anhängen, **damit** ich Projekte visuell darstellen kann.
+
+**Definition of Done:**
+- `attachments`-Array im Datenmodell: `{ label, url }` (externe URLs) oder Base64 für kleine Bilder
+- Upload-Feld im Editor (Datei → Base64) + URL-Feld
+- Galerie-Ansicht in der Detailseite
+
+**Akzeptanzkriterien:**
+- [ ] Anhang hinzufügen → erscheint in Detailansicht
+- [ ] Klick auf Bild öffnet Vollbild/neuen Tab
+- [ ] Anhänge werden in `projects.json` gespeichert
+
+**Tests:**
+- Manuell: Bild hochladen (kleines PNG), URL anhängen, Detailansicht prüfen
+
+---
+
+## Epic 16: Dark Mode
+
+### US-16.1: Theme-Umschaltung Hell/Dunkel
+**Als** Benutzer **möchte ich** zwischen hellem und dunklem Modus wechseln, **damit** die App augenfreundlich ist.
+
+**Definition of Done:**
+- Toggle-Button im Header (Sonne/Mond)
+- Dunkles Farbschema als zweiter Satz CSS Custom Properties (`[data-theme="dark"]`)
+- Umschaltung wird in `localStorage` persistiert
+- Respektiert `prefers-color-scheme` als Standard
+
+**Akzeptanzkriterien:**
+- [ ] Toggle wechselt sofort das gesamte Farbschema
+- [ ] Neuladen behält die gewählte Einstellung bei
+- [ ] Erstbesuch ohne Präferenz nutzt System-Einstellung
+
+**Tests:**
+- Manuell: Toggle klicken, neu laden, Präferenz prüfen
+
+---
+
+## Epic 17: Kommentare / Notizen pro Projekt
+
+### US-17.1: Chronologischer Projekt-Verlauf
+**Als** Team-Mitglied **möchte ich** Notizen zu einem Projekt hinzufügen, **damit** Entscheidungen und Fortschritte dokumentiert sind.
+
+**Definition of Done:**
+- `notes`-Array im Projekt: `{ text, author, createdAt }`
+- Notiz-Feld in der Detailansicht (Hinzufügen + Liste)
+- Autor aus Authentifizierung (Epic 8) oder manuell
+
+**Akzeptanzkriterien:**
+- [ ] Notiz hinzufügen → erscheint sofort in der Liste
+- [ ] Notizen sind chronologisch sortiert (neueste zuerst)
+- [ ] Autor und Zeitstempel werden angezeigt
+
+**Tests:**
+- Manuell: Mehrere Notizen hinzufügen, Reihenfolge prüfen
+
+---
+
+## Epic 18: PWA / Offline-Fähigkeit
+
+### US-18.1: Installierbare App mit Offline-Nutzung
+**Als** Benutzer **möchte ich** das Tool als App installieren und offline nutzen, **damit** ich auch ohne Netzwerk arbeiten kann.
+
+**Definition of Done:**
+- `manifest.json` mit Name, Icons, Theme-Color
+- Service Worker cached `index.html`, `css/theme.css`, `js/app.js`, `config.json`, `data/projects.json`
+- App ist installierbar (Add to Home Screen)
+- Offline: Gelesene Daten verfügbar, Schreiben erfordert Netzwerk (mit entsprechendem Hinweis)
+
+**Akzeptanzkriterien:**
+- [ ] Chrome/Edge zeigt „Installieren" an
+- [ ] Flugmodus: App lädt und zeigt Daten
+- [ ] Schreibversuch offline → klarer Hinweis „Offline – Speichern nicht möglich"
+
+**Tests:**
+- Manuell: DevTools → Application → Service Workers prüfen; Offline-Modus testen
+
+---
+
+## Epic 19: Mehrsprachigkeit (i18n)
+
+### US-19.1: Deutsch & Englisch
+**Als** Benutzer **möchte ich** die Sprache der Oberfläche umschalten können, **damit** internationale Team-Mitglieder die App auf Englisch nutzen können.
+
+**Definition of Done:**
+- `i18n/de.json` und `i18n/en.json` mit allen UI-Strings
+- Sprachumschalter im Header (DE/EN)
+- Auswahl wird in `localStorage` persistiert, Default aus `navigator.language`
+
+**Akzeptanzkriterien:**
+- [ ] Umschalten auf EN ändert alle sichtbaren Texte sofort
+- [ ] Neuladen behält Sprachwahl
+- [ ] Fehlende Übersetzung fällt auf Deutsch zurück
+
+**Tests:**
+- Manuell: Zwischen DE/EN wechseln, alle Ansichten prüfen
+
+---
+
+## Epic 20: Barrierefreiheit (a11y)
+
+### US-20.1: WCAG-konforme Bedienung
+**Als** Benutzer mit Einschränkungen **möchte ich** das Tool vollständig per Tastatur und Screenreader bedienen können, **damit** es für alle zugänglich ist.
+
+**Definition of Done:**
+- Alle interaktiven Elemente per Tab erreichbar, Fokus sichtbar
+- ARIA-Labels für Navigation, Formulare, Toasts
+- Farbkontraste entsprechen WCAG AA (4.5:1)
+- Skip-Link zum Hauptinhalt
+
+**Akzeptanzkriterien:**
+- [ ] Komplette Bedienung nur mit Tastatur möglich
+- [ ] Lighthouse Accessibility Score ≥ 90
+- [ ] Screenreader liest alle wichtigen Inhalte korrekt
+
+**Tests:**
+- Manuell: Tab-Navigation durch alle Ansichten; Lighthouse-Audit; axe DevTools
+
+---
+
+## Epic 21: Duplikat-Erkennung
+
+### US-21.1: Doppelte Projekte vermeiden
+**Als** Benutzer **möchte ich** gewarnt werden, wenn ich ein Projekt mit gleichem Titel oder Link anlege, **damit** keine Duplikate entstehen.
+
+**Definition of Done:**
+- Beim Speichern im Editor: Prüfung auf gleichen Titel (case-insensitive) oder gleiche Link-URL
+- Warnhinweis mit Verweis auf bestehendes Projekt, aber Speichern trotzdem möglich
+
+**Akzeptanzkriterien:**
+- [ ] Gleicher Titel → Warnung vor dem Speichern
+- [ ] Gleiche Link-URL → Warnung vor dem Speichern
+- [ ] Trotz Warnung kann gespeichert werden (kein harte Blockade)
+
+**Tests:**
+- Manuell: Projekt mit bekanntem Titel anlegen → Warnung erscheint
+
+---
+
 ## Technische Nicht-Ziele (Out of Scope für v1)
 
-- Kein Backend / keine Datenbank
-- Kein Login / Authentifizierung
+- Kein Backend-Server / keine Datenbank (statische JSON-Dateien + GitHub API)
 - Kein CI/CD-Pipeline-Monitoring (Corporate Identity, nicht Continuous Integration)
-- Kein Server-seitiges Rendering
+- Kein Auto-Import von GitHub-Repositories als Projekte
+- Kein server-seitiges Rendering

@@ -1,0 +1,44 @@
+#!/bin/bash
+# YunoHost install script (packaging v2) – Portfolio API (Node.js + PostgreSQL)
+set -euo pipefail
+
+ynh_install_node_dependencies
+
+# Datenbank-Zugangsdaten aus der postgresql-Ressource: $db_name, $db_user, $db_pwd
+ynh_app_setting_set --app="$app" --key=db_name --value="$db_name"
+ynh_app_setting_set --app="$app" --key=db_user --value="$db_user"
+ynh_app_setting_set --app="$app" --key=db_pwd --value="$db_pwd"
+
+# systemd-Service installieren
+ynh_install_systemd_config
+
+# App-Verzeichnis + Service-User
+mkdir -p "$final_path/data"
+chown -R "$app:$app" "$final_path"
+
+# Umgebungsdatei für systemd (DB + Port + Secrets)
+cat > "$final_path/config.env" <<EOF
+PORT=__PORT__
+PGHOST=localhost
+PGDATABASE=$db_name
+PGUSER=$db_user
+PGPASSWORD=$db_pwd
+ALLOWED_ORIGIN=https://__DOMAIN__
+GITHUB_CLIENT_ID=__GITHUB_CLIENT_ID__
+ALLOW_DEV_TOKEN=0
+EOF
+chmod 600 "$final_path/config.env"
+chown "$app:$app" "$final_path/config.env"
+
+# Umgebungsvariablen in systemd-Serviceinjizieren
+sed -i "s|__ENV_FILE__|$final_path/config.env|" "/etc/systemd/system/$app.service"
+
+# Schema migrieren + JSON-Seed importieren (falls vorhanden)
+ynh_exec_as_app "cd $final_path && node server/migrate.js"
+ynh_exec_as_app "cd $final_path && node server/import-json.js" || true
+
+ynh_systemd_action --action=start --app="$app"
+
+# nginx-Reverse-Proxy für __PATH__ -> 127.0.0.1:__PORT__
+ynh_remove_nginx_config
+ynh_add_nginx_config

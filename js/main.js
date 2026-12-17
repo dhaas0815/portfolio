@@ -2,7 +2,7 @@
 import { app, lang, setState, setToken } from './store.js';
 import { route } from './router.js';
 import { initTheme, toggleTheme, applyConfig } from './theme.js';
-import { loadJSON } from './api.js';
+import { loadJSON, restLoadAll, apiMode } from './api.js';
 import { loadI18n, setLang } from './i18n.js';
 import { isLoggedIn, updateAuthUI, showLoginModal } from './auth.js';
 import { validateAllProjects, esc, toast } from './helpers.js';
@@ -30,37 +30,52 @@ document.getElementById('auth-btn').addEventListener('click', function () {
   }
 });
 
-Promise.all([
-  loadJSON('config.json'),
-  loadJSON('data/projects.json'),
-  loadJSON('data/activity.json'),
-  loadJSON('schema/project.schema.json').catch(function () { return null; }),
-  loadJSON('data/goals.json').catch(function () { return []; }),
-  loadJSON('data/programs.json').catch(function () { return []; }),
-  loadJSON('data/knowledge.json').catch(function () { return []; }),
-  loadJSON('data/criteria.json').catch(function () { return []; }),
-  loadJSON('data/persons.json').catch(function () { return []; }),
-  loadJSON('data/departments.json').catch(function () { return []; }),
-  loadJSON('data/glossary.json').catch(function () { return []; }),
-  loadI18n(lang)
-])
+loadJSON('config.json')
+  .then(function (cfg) {
+    /* REST-Modus: Daten kommen von der API, nicht aus JSON-Dateien */
+    if (cfg && cfg.api && cfg.api.mode === 'rest') {
+      return Promise.all([Promise.resolve(cfg), restLoadAll(), loadI18n(lang)]).then(function (r) {
+        return { config: r[0], rest: r[1] };
+      });
+    }
+    return Promise.all([
+      Promise.resolve(cfg),
+      loadJSON('data/projects.json'),
+      loadJSON('data/activity.json'),
+      loadJSON('schema/project.schema.json').catch(function () { return null; }),
+      loadJSON('data/goals.json').catch(function () { return []; }),
+      loadJSON('data/programs.json').catch(function () { return []; }),
+      loadJSON('data/knowledge.json').catch(function () { return []; }),
+      loadJSON('data/criteria.json').catch(function () { return []; }),
+      loadJSON('data/persons.json').catch(function () { return []; }),
+      loadJSON('data/departments.json').catch(function () { return []; }),
+      loadJSON('data/glossary.json').catch(function () { return []; }),
+      loadI18n(lang)
+    ]);
+  })
   .then(function (results) {
-    setState({
-      config: results[0],
-      projects: results[1] || [],
-      activity: results[2] || [],
-      schema: results[3],
-      goals: results[4] || [],
-      programs: results[5] || [],
-      knowledge: results[6] || [],
-      criteria: results[7] || [],
-      persons: results[8] || [],
-      departments: results[9] || [],
-      glossary: results[10] || []
-    });
-    applyConfig(results[0]);
+    if (results.rest) {
+      setState({ config: results.config, ...results.rest, schema: null });
+    } else {
+      setState({
+        config: results[0],
+        projects: results[1] || [],
+        activity: results[2] || [],
+        schema: results[3],
+        goals: results[4] || [],
+        programs: results[5] || [],
+        knowledge: results[6] || [],
+        criteria: results[7] || [],
+        persons: results[8] || [],
+        departments: results[9] || [],
+        glossary: results[10] || []
+      });
+    }
+    var cfg = results.rest ? results.config : results[0];
+    var projs = results.rest ? results.rest.projects : (results[1] || []);
+    applyConfig(cfg);
 
-    var errors = validateAllProjects(results[1] || []);
+    var errors = validateAllProjects(projs);
     if (errors.length) {
       console.warn('Schema-Validierung – Probleme gefunden:', errors);
       setTimeout(function () {

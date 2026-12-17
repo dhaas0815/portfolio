@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+ynh_upgrade_node_dependencies
+ynh_install_systemd_config
+ynh_exec_as_app "cd $final_path && node server/migrate.js"
+ynh_systemd_action --action=restart --app="$app"

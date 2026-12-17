@@ -1,6 +1,6 @@
 # ADR-001: Dünnes Backend + SQLite als Option B (nach Frontend-Modularisierung)
 
-- **Status:** Vorschlag – Entscheidungen in Abschnitt 13 getroffen (YunoHost + PostgreSQL), Umsetzung offen
+- **Status:** AKZEPTIERT (Abschnitt 13) – umgesetzt in vibe/backend-yunohost-bd1c2a
 - **Datum:** 2026-12-17
 - **Kontext:** Projektportfolio-Tool, aktuell statisches HTML5-Frontend (ES-Module) mit JSON-in-Git-Persistenz über die GitHub Contents API
 

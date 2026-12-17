@@ -4,7 +4,7 @@
     "name": "Daniel Haas",
     "email": "daniel@example.com",
     "role": "Projektleiter",
-    "department": "IT",
+    "department": "dept-it",
     "weeklyHours": 40,
     "availabilityPct": 80
   },
@@ -13,7 +13,7 @@
     "name": "Anna Schmidt",
     "email": "anna@example.com",
     "role": "Entwicklerin",
-    "department": "IT",
+    "department": "dept-it",
     "weeklyHours": 40,
     "availabilityPct": 100
   },
@@ -22,7 +22,7 @@
     "name": "Lisa Weber",
     "email": "lisa@example.com",
     "role": "Designerin",
-    "department": "Marketing",
+    "department": "dept-marketing",
     "weeklyHours": 32,
     "availabilityPct": 90
   },
@@ -31,7 +31,7 @@
     "name": "Tom Becker",
     "email": "tom@example.com",
     "role": "Data Scientist",
-    "department": "IT",
+    "department": "dept-it",
     "weeklyHours": 40,
     "availabilityPct": 60
   }

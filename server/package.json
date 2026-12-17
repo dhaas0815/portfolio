@@ -1,0 +1,20 @@
+{
+  "name": "portfolio-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REST API für das Projektportfolio-Tool (zero-dependency; pg optional in Produktion)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node migrate.js",
+    "import-json": "node import-json.js",
+    "export-json": "node export-json.js",
+    "test": "node --test test/"
+  },
+  "optionalDependencies": {
+    "pg": "^8.13.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

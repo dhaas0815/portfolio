@@ -1,0 +1,34 @@
+[package]
+name = "portfolio"
+id = "portfolio"
+label = "Projektportfolio"
+description = "Projektportfolio-Tool mit REST-API (Node.js) und PostgreSQL"
+version = "1.0.0~ynh1"
+url = "https://github.com/dhaas0815/portfolio"
+license = "MIT"
+maintainer = "dhaas0815"
+
+[requirements]
+yunohost = ">= 12.0"
+
+[arguments]
+install = [
+    { name = "domain", type = "domain", example = "example.com" },
+    { name = "path", type = "path", example = "/portfolio", default = "/portfolio",
+      help = "URL-Pfad der API (Frontend statisch separat, z. B. GitHub Pages)" },
+    { name = "is_public", type = "boolean", default = false,
+      help = "API ohne Login lesbar machen (nur Stats/Health öffentlich, Rest braucht Session)" },
+    { name = "admin_github", type = "string", example = "github-username",
+      help = "GitHub-Login, das als erster Admin angelegt wird" }
+]
+
+[resources]
+apt = []
+nodejs = { version = "22" }
+database = { type = "postgresql" }
+
+[install]
+    [install.domain]
+    [install.path]
+    [install.is_public]
+    [install.admin_github]

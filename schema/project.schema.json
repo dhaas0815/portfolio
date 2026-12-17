@@ -34,6 +34,19 @@
         }
       }
     },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" },
+          "author": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
     "startDate": { "type": ["string", "null"], "format": "date" },
     "endDate": { "type": ["string", "null"], "format": "date" },
     "createdAt": { "type": "string", "format": "date-time" },

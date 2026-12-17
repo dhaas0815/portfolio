@@ -424,6 +424,27 @@ body {
   .report-card, .report-section, .stat-card, .chart-section { box-shadow: none; border: 1px solid #ddd; }
 }
 
+/* a11y: Skip-Link & Fokus */
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--color-primary); color: #fff;
+  padding: 10px 16px; border-radius: 0 0 8px 0; z-index: 500;
+  text-decoration: none; font-weight: 600;
+}
+.skip-link:focus { left: 0; }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+/* Notizen */
+.note-list { list-style: none; }
+.note-item {
+  background: var(--color-background);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+.note-meta { color: var(--color-text-muted); font-size: 0.78rem; margin-top: 6px; }
+
 /* Auth */
 .auth-btn { padding: 6px 14px; font-size: 0.82rem; }
 .auth-btn.logged-in { background: var(--color-success); color: #fff; border-color: var(--color-success); }

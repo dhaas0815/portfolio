@@ -5,15 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Projektportfolio</title>
   <link rel="stylesheet" href="css/theme.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📁</text></svg>">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
+  <a class="skip-link" href="#app">Zum Hauptinhalt springen</a>
   <header class="app-header">
     <div class="header-brand">
       <img id="brand-logo" class="brand-logo" src="" alt="Logo" hidden>
       <span id="brand-name" class="brand-name">Projektportfolio</span>
     </div>
-    <nav class="app-nav">
+    <nav class="app-nav" aria-label="Hauptnavigation">
       <a href="#/dashboard" data-route="dashboard">Dashboard</a>
       <a href="#/projects" data-route="projects">Projekte</a>
       <a href="#/timeline" data-route="timeline">Timeline</a>
@@ -21,12 +25,19 @@
       <a href="#/activity" data-route="activity">Aktivitäten</a>
       <a href="#/new" data-route="new" class="nav-cta" data-requires-auth>+ Neu</a>
       <button class="theme-toggle" id="theme-toggle" title="Hell/Dunkel wechseln" aria-label="Farbschema wechseln">🌙</button>
+      <label class="lang-select-label" for="lang-select" style="display:flex;align-items:center;gap:4px">
+        <span aria-hidden="true">🌐</span>
+        <select id="lang-select" aria-label="Sprache / Language" style="padding:4px 6px;border-radius:6px;border:1px solid rgba(0,0,0,0.12);background:var(--color-surface);color:var(--color-text)">
+          <option value="de">DE</option>
+          <option value="en">EN</option>
+        </select>
+      </label>
       <span class="auth-status" id="auth-status">Nur Lesen</span>
       <button class="btn btn-secondary auth-btn" id="auth-btn">Anmelden (GitHub)</button>
     </nav>
   </header>
 
-  <main id="app" class="app-main">
+  <main id="app" class="app-main" role="main" aria-live="polite">
     <div class="loading">Laden…</div>
   </main>
 

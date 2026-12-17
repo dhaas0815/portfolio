@@ -25,6 +25,42 @@
     created: 'Angelegt', updated: 'Aktualisiert', deleted: 'Gelöscht'
   };
 
+  /* ---------- Epic 19: i18n ---------- */
+  var lang = localStorage.getItem('lang') || (navigator.language && navigator.language.indexOf('en') === 0 ? 'en' : 'de');
+  var i18nDict = {};
+  function t(key) {
+    return i18nDict[key] || (i18nDict.__fallback && i18nDict.__fallback[key]) || key;
+  }
+  function setLang(l) {
+    lang = l;
+    localStorage.setItem('lang', l);
+    loadI18n(l).then(function () { route(); });
+  }
+  function loadI18n(l) {
+    return Promise.all([
+      loadJSON('i18n/' + l + '.json').catch(function () { return {}; }),
+      l !== 'de' ? loadJSON('i18n/de.json').catch(function () { return {}; }) : Promise.resolve({})
+    ]).then(function (r) {
+      i18nDict = r[0];
+      i18nDict.__fallback = r[1];
+      document.documentElement.setAttribute('lang', l);
+      var sel = document.getElementById('lang-select');
+      if (sel) sel.value = l;
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      document.querySelectorAll('.app-nav a[data-route]').forEach(function (a) {
+        var r = a.getAttribute('data-route');
+        if (r !== 'new') a.textContent = t('nav.' + r);
+        else a.textContent = t('nav.new');
+      });
+      var authBtn = document.getElementById('auth-btn');
+      if (authBtn) authBtn.textContent = isLoggedIn() ? t('auth.logout') : t('auth.login');
+      var status = document.getElementById('auth-status');
+      if (status) status.textContent = isLoggedIn() ? t('auth.writeActive') : t('auth.readonly');
+    });
+  }
+
   /* ---------- Epic 16: Dark Mode ---------- */
   function initTheme() {
     var saved = localStorage.getItem('theme');
@@ -131,9 +167,16 @@
       '</div>';
     document.body.appendChild(modal);
 
-    function close() { modal.remove(); }
+    function close() { modal.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
     document.getElementById('token-cancel').addEventListener('click', close);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    modal.querySelector('.modal').setAttribute('role', 'dialog');
+    modal.querySelector('.modal').setAttribute('aria-modal', 'true');
+    modal.querySelector('.modal').setAttribute('aria-labelledby', 'login-title');
+    modal.querySelector('h2').id = 'login-title';
+    setTimeout(function () { document.getElementById('token-input').focus(); }, 50);
     document.getElementById('token-submit').addEventListener('click', function () {
       var val = document.getElementById('token-input').value.trim();
       if (!val) return;
@@ -205,6 +248,11 @@
   }
 
   function persistData(message) {
+    if (!navigator.onLine) {
+      downloadJSON('projects.json', projects);
+      toast('Offline – Speichern nicht möglich. projects.json heruntergeladen.', 'error');
+      return Promise.resolve(false);
+    }
     if (!isLoggedIn()) {
       downloadJSON('projects.json', projects);
       toast('Nicht angemeldet – projects.json heruntergeladen. Bitte manuell ins Repo legen.', 'error');
@@ -307,6 +355,8 @@
   function toast(msg, kind) {
     var t = document.createElement('div');
     t.className = 'toast ' + (kind || '');
+    t.setAttribute('role', 'status');
+    t.setAttribute('aria-live', 'polite');
     t.textContent = msg;
     document.body.appendChild(t);
     requestAnimationFrame(function () { t.classList.add('show'); });
@@ -547,6 +597,11 @@
       return '<a class="attachment-item" href="' + esc(a.url) + '" target="_blank" rel="noopener">' +
         '<span style="padding:24px 10px;display:block;text-align:center">📎 ' + esc(a.label) + '</span></a>';
     }).join('');
+    var notes = (p.notes || []).slice().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); }).map(function (n) {
+      return '<li class="note-item"><div class="note-text">' + md(n.text) + '</div>' +
+        '<div class="note-meta">' + esc(n.author || '–') + ' · ' + fmtDateTime(n.createdAt) + '</div></li>';
+    }).join('');
+
     var projActivity = activity.filter(function (a) { return a.projectId === id; }).slice(0, 5).map(function (a) {
       return '<li class="activity-item">' +
         '<span class="activity-badge small" style="background:' +
@@ -572,6 +627,14 @@
         (links ? '<div class="detail-body" style="margin-top:24px"><h2>Links</h2><ul>' + links + '</ul></div>' : '') +
         (attachments ? '<div class="detail-body" style="margin-top:24px"><h2>Anhänge</h2><div class="attachment-gallery">' + attachments + '</div></div>' : '') +
         (projActivity ? '<div class="detail-body" style="margin-top:24px"><h2>Letzte Aktivitäten</h2><ul class="activity-list">' + projActivity + '</ul></div>' : '') +
+        '<div class="detail-body" style="margin-top:24px"><h2>Notizen</h2>' +
+          (notes ? '<ul class="note-list">' + notes + '</ul>' : '<p style="color:var(--color-text-muted)">Noch keine Notizen.</p>') +
+          (isLoggedIn() ?
+            '<form id="note-form" style="display:flex;gap:8px;margin-top:12px">' +
+              '<input type="text" id="note-input" placeholder="Notiz hinzufügen…" aria-label="Notiz" style="flex:1;padding:8px 12px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;background:var(--color-background);color:var(--color-text)">' +
+              '<button type="submit" class="btn btn-primary">Hinzufügen</button>' +
+            '</form>' : '') +
+        '</div>' +
         '<div class="detail-actions">' +
           '<a class="btn btn-primary" data-requires-auth href="#/projects/' + esc(p.id) + '/edit">Bearbeiten</a>' +
           '<button class="btn btn-danger" data-requires-auth id="btn-delete">Löschen</button>' +
@@ -587,6 +650,23 @@
         persistData('feat: delete project "' + p.title + '"');
         location.hash = '#/projects';
       }
+    });
+
+    var noteForm = document.getElementById('note-form');
+    if (noteForm) noteForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!canWrite()) return;
+      var input = document.getElementById('note-input');
+      var text = input.value.trim();
+      if (!text) return;
+      p.notes = p.notes || [];
+      p.notes.push({ id: 'note-' + Date.now().toString(36), text: text, author: 'angemeldet', createdAt: new Date().toISOString() });
+      p.updatedAt = new Date().toISOString();
+      var idx = projects.findIndex(function (x) { return x.id === id; });
+      if (idx >= 0) projects[idx] = p;
+      logActivity('updated', id, p.title);
+      persistData('docs: add note to "' + p.title + '"');
+      route();
     });
     updateAuthUI();
   }
@@ -738,6 +818,18 @@
       var errors = validateProject(data, -1);
       if (errors.length) {
         toast('Schema-Validierung fehlgeschlagen: ' + errors[0], 'error');
+        return;
+      }
+
+      /* Epic 21: Duplikat-Erkennung */
+      var dup = projects.find(function (x) {
+        if (x.id === data.id) return false;
+        if (x.title.toLowerCase() === data.title.toLowerCase()) return true;
+        return (x.links || []).some(function (l) {
+          return (data.links || []).some(function (dl) { return dl.url && dl.url === l.url; });
+        });
+      });
+      if (dup && !confirm('Hinweis: Ein Projekt mit gleichem Titel oder Link existiert bereits: "' + dup.title + '". Trotzdem speichern?')) {
         return;
       }
 
@@ -914,6 +1006,12 @@
 
   initTheme();
   document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+  document.getElementById('lang-select').addEventListener('change', function (e) { setLang(e.target.value); });
+
+  /* Epic 18: Service Worker registrieren (PWA / Offline) */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function (err) { console.warn('SW registration failed:', err); });
+  }
 
   var authBtn = document.getElementById('auth-btn');
   authBtn.addEventListener('click', function () {
@@ -932,7 +1030,8 @@
     loadJSON('config.json'),
     loadJSON('data/projects.json'),
     loadJSON('data/activity.json'),
-    loadJSON('schema/project.schema.json').catch(function () { return null; })
+    loadJSON('schema/project.schema.json').catch(function () { return null; }),
+    loadI18n(lang)
   ])
     .then(function (results) {
       applyConfig(results[0]);

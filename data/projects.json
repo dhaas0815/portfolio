@@ -8,6 +8,14 @@
     "techStack": ["HTML5", "CSS3", "Vanilla JS"],
     "team": ["Daniel"],
     "tags": ["open-source", "intern"],
+    "notes": [
+      {
+        "id": "note-001",
+        "text": "Grundgerüst steht. Theming-System funktioniert mit CSS Custom Properties.",
+        "author": "Daniel",
+        "createdAt": "2026-12-18T09:30:00Z"
+      }
+    ],
     "attachments": [
       { "label": "Screenshot Dashboard", "url": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='%232563eb'/><text x='200' y='105' font-size='20' fill='white' text-anchor='middle'>Dashboard Preview</text></svg>" }
     ],

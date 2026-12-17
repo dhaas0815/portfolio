@@ -16,7 +16,10 @@
     <nav class="app-nav">
       <a href="#/dashboard" data-route="dashboard">Dashboard</a>
       <a href="#/projects" data-route="projects">Projekte</a>
-      <a href="#/new" data-route="new" class="nav-cta">+ Neu</a>
+      <a href="#/activity" data-route="activity">Aktivitäten</a>
+      <a href="#/new" data-route="new" class="nav-cta" data-requires-auth>+ Neu</a>
+      <span class="auth-status" id="auth-status">Nur Lesen</span>
+      <button class="btn btn-secondary auth-btn" id="auth-btn">Anmelden (GitHub)</button>
     </nav>
   </header>
 

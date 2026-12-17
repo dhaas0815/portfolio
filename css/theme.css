@@ -308,11 +308,69 @@ body {
 .toast.success { background: var(--color-success); }
 .toast.error { background: var(--color-danger); }
 
+/* Auth */
+.auth-btn { padding: 6px 14px; font-size: 0.82rem; }
+.auth-btn.logged-in { background: var(--color-success); color: #fff; border-color: var(--color-success); }
+.auth-status { font-size: 0.75rem; color: var(--color-text-muted); padding: 3px 10px; border-radius: 20px; background: var(--color-background); }
+.auth-status.active { color: var(--color-success); background: rgba(22,163,74,0.1); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 300;
+}
+.modal {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 28px;
+  max-width: 440px;
+  width: 90%;
+  box-shadow: var(--shadow-lg);
+}
+.modal h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.modal .form-group input {
+  width: 100%; padding: 10px 14px;
+  border: 1px solid rgba(0,0,0,0.12); border-radius: 8px;
+  font-size: 0.9rem; font-family: inherit;
+  background: var(--color-background); color: var(--color-text);
+}
+.modal .form-actions { display: flex; gap: 12px; margin-top: 16px; }
+.modal code { background: var(--color-background); padding: 1px 6px; border-radius: 4px; font-size: 0.82rem; }
+
+/* Activity */
+.activity-page h1 { font-size: 1.75rem; margin-bottom: 20px; }
+.activity-list { list-style: none; }
+.activity-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-surface);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+}
+.activity-item a { color: var(--color-primary); text-decoration: none; font-weight: 500; }
+.activity-item a:hover { text-decoration: underline; }
+.activity-badge {
+  color: #fff; font-size: 0.72rem; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.activity-badge.small { font-size: 0.68rem; padding: 2px 8px; }
+.activity-date { margin-left: auto; color: var(--color-text-muted); font-size: 0.8rem; white-space: nowrap; }
+
 /* Responsive */
 @media (max-width: 640px) {
-  .app-header { padding: 0 16px; }
+  .app-header { padding: 0 12px; flex-wrap: wrap; height: auto; min-height: var(--header-height); padding-top: 6px; padding-bottom: 6px; }
   .app-main { padding: 16px; }
   .form-row { grid-template-columns: 1fr; }
   .brand-name { font-size: 1rem; }
-  .app-nav a { padding: 6px 10px; font-size: 0.85rem; }
+  .app-nav { flex-wrap: wrap; gap: 2px; }
+  .app-nav a { padding: 5px 8px; font-size: 0.8rem; }
+  .auth-status { display: none; }
+  .activity-item { flex-wrap: wrap; }
+  .activity-date { margin-left: 0; width: 100%; }
 }

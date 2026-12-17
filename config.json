@@ -1,6 +1,13 @@
 {
   "companyName": "Mein Unternehmen",
   "logoUrl": "",
+  "github": {
+    "owner": "dhaas0815",
+    "repo": "portfolio",
+    "branch": "main",
+    "dataPath": "data/projects.json",
+    "activityPath": "data/activity.json"
+  },
   "colors": {
     "primary": "#2563eb",
     "secondary": "#1e40af",
